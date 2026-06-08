@@ -1,0 +1,24 @@
+<div class="container col-md-6">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="text-center">Editar Tipo</h3>
+        </div>
+        <div class="card-body">
+            <form #miForm="ngForm" (ngSubmit)="ActualizarTipos()" novalidate>
+                <div class="form-group mb-3">
+                    <label>Nombre del Tipo</label>
+                    <input type="text" class="form-control" name="nombreTipo" [(ngModel)]="Tipos2.nombreTipo" required placeholder="Ej: Electrónica, Ropa, etc." />
+                </div>
+
+                <div class="modal-footer d-flex gap-2 mt-3">
+                    <button type="button" class="btn btn-secondary" (click)="ListarTipos()">
+            Cancelar
+          </button>
+                    <button type="submit" class="btn btn-primary" [disabled]="miForm.invalid">
+            Actualizar Tipo
+          </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

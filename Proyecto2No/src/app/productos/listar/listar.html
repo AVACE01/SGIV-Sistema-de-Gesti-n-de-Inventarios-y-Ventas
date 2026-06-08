@@ -1,0 +1,41 @@
+<div class="table-responsive">
+    <h4 class="text-center">Productos</h4>
+    <div class="card-body">
+        <div class="text-center my-4">
+            <button (click)="Nuevo()" class="btn btn-success btn-lg px-4 shadow-sm">Nuevo Producto</button>
+        </div>
+
+        <div class="mt-4">
+            <router-outlet></router-outlet>
+        </div>
+    </div>
+
+
+
+    <table class="table table-hover table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Nombre</th>
+                <th>Cantidad</th>
+                <th>Tipo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let X of Productos2" class="text-center">
+                <td>{{ X.nombre }}</td>
+                <td>{{ X.cantidad }}</td>
+                <td>{{ X.idTipo?.nombreTipo }}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-2" (click)=" Editar(X)">Editar</button>
+                    <button type=" button " class="btn btn-outline-danger" (click)="Detele(X)">
+            Elimina
+          </button>
+                </td>
+            </tr>
+            <tr *ngIf="Productos2.length === 0">
+                <td colspan="5 " class="text-center">No hay productos registrados</td>
+            </tr>
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,31 @@
+<div class="table-responsive">
+    <h4 class="text-center">Tipos</h4>
+    <div class="text-center my-4">
+        <button class="btn btn-success btn-lg px-4 shadow-sm" (click)="NuevoTipos()">
+      Nuevo Tipo de Producto
+    </button>
+    </div>
+
+    <table class="table table-hover table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Nombre</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let X of Tipos2" class="text-center">
+                <td>{{ X.nombreTipo }}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-2" (click)="EditarTipos(X)">Editar</button>
+                    <button type=" button " class="btn btn-outline-danger" (click)="DeteleTipos(X)">
+            Eliminar
+          </button>
+                </td>
+            </tr>
+            <tr *ngIf="Tipos2.length === 0">
+                <td colspan="3 " class="text-center">No hay tipos registrados</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
