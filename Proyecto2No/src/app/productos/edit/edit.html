@@ -1,38 +1,93 @@
-<div class="container col-md-6">
-    <div class="card">
-        <div class="card-header">
-            <h3 class="text-center">Editar Productos</h3>
-        </div>
-        <div class="card-body">
-            <form #miForm="ngForm" (ngSubmit)="Actualizar()" novalidate>
-                <div class="form-group">
-                    <label>Nombre</label>
-                    <input type="text" class="form-control" name="nombre" [(ngModel)]="Productos2.nombre" required />
-                </div>
+<div class="row justify-content-center my-3">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="card-header bg-warning text-dark py-3 px-4">
+        <h4 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-1"></i> Editar Producto</h4>
+      </div>
+      <div class="card-body p-4">
+        <form #miForm="ngForm" (ngSubmit)="Actualizar()" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Nombre del Producto</label>
+            <input
+              type="text"
+              class="form-control bg-light py-2"
+              name="nombre"
+              [ngModel]="Productos2().nombre"
+              (ngModelChange)="actualizarNombre($event)"
+              required
+              maxlength="40"
+            />
+            <div class="d-flex justify-content-between mt-1">
+              <small class="text-muted">Máximo 40 caracteres.</small>
+              <small
+                [class.text-danger]="(Productos2().nombre || '').length >= 40"
+                class="text-muted"
+              >
+                {{ (Productos2().nombre || '').length }}/40
+              </small>
+            </div>
+          </div>
 
-                <div class="form-group">
-                    <label>Cantidad</label>
-                    <input type="number" class="form-control" name="cantidad" [(ngModel)]="Productos2.cantidad" required min="1" />
-                </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Cantidad / Stock</label>
+            <input
+              type="number"
+              class="form-control bg-light py-2"
+              name="cantidad"
+              [ngModel]="Productos2().cantidad"
+              (ngModelChange)="actualizarCantidad($event)"
+              required
+              min="1"
+            />
+          </div>
 
-                <div class="mb-4">
-                    <label class="form-label">Tipo de Producto:</label>
-                    <select class="form-control" name="idTipo" [(ngModel)]="Productos2.idTipo" [compareWith]="compararTipos" required>
-            <option [ngValue]="null">Seleccione un tipo</option>
-            <option *ngFor="let x of tipos" [ngValue]="x">
-              {{ x.nombreTipo }}
-            </option>
-          </select>
-                </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Precio</label>
+            <input
+              type="number"
+              step="0.01"
+              class="form-control bg-light py-2"
+              name="precio"
+              [ngModel]="Productos2().precio"
+              (ngModelChange)="actualizarPrecio($event)"
+              required
+              min="0"
+            />
+          </div>
 
-                <div class="modal-footer gap-2">
-                    <button class="btn btn-primary" (click)="Listar()">Cancelar</button>
+          <div class="mb-4">
+            <label class="form-label fw-semibold text-secondary">Tipo de Producto</label>
+            <select
+              class="form-select bg-light py-2"
+              name="idTipo"
+              [ngModel]="Productos2().idTipo"
+              (ngModelChange)="actualizarTipo($event)"
+              [compareWith]="compararTipos"
+              required
+            >
+              <option [ngValue]="null">Seleccione un tipo...</option>
+              @for (x of tipos(); track x.idTipo) {
+                <option [ngValue]="x">
+                  {{ x.nombreTipo }}
+                </option>
+              }
+            </select>
+          </div>
 
-                    <button type="submit" class="btn btn-primary" [disabled]="miForm.invalid">
-            Actualizar Producto
-          </button>
-                </div>
-            </form>
-        </div>
+          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary px-4 py-2" (click)="Listar()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn btn-warning px-4 py-2 fw-semibold shadow-sm"
+              [disabled]="miForm.invalid"
+            >
+              Guardar Cambios
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
+  </div>
 </div>

@@ -1,62 +1,92 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { Producto } from '../../modelo/productos';
-import { Service } from '../../Service/service'; // ← Importa el servicio
-import { Router } from '@angular/router'; // ← Importa el router
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Producto } from '../../modelo/productos';
 import { Tipos } from '../../modelo/tipos';
+import { Service } from '../../Service/service';
 import { ServiceTipos } from '../../Service/service-tipos';
+import { Alert } from '../../Service/alert';
 
 @Component({
   selector: 'app-add',
   standalone: true,
-  imports: [CommonModule, FormsModule], // ← Agrega CommonModule si usas ngIf, ngFor, etc.
+  imports: [FormsModule],
   templateUrl: './add.html',
   styleUrl: './add.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Add implements OnInit {
-  producto: Producto = {
+  private readonly service = inject(Service);
+  private readonly serviceTipos = inject(ServiceTipos);
+  private readonly router = inject(Router);
+  private readonly alertService = inject(Alert);
+
+  readonly producto = signal<Producto>({
     idProducto: 0,
     nombre: '',
     cantidad: 0,
+    precio: 0,
     idTipo: null,
-  };
+  });
 
-  tipoIdSeleccionado: number | null = null;
+  readonly tipos = signal<Tipos[]>([]);
 
-  tipos: Tipos[] = [];
-
-  constructor(
-    private service: Service,
-    private serviceTipos: ServiceTipos,
-    private router: Router,
-    private cdr: ChangeDetectorRef,
-  ) {}
-
-  ngOnInit() {
+  ngOnInit(): void {
     this.serviceTipos.getTipos().subscribe((data) => {
-      this.tipos = data;
-      this.cdr.detectChanges();
+      this.tipos.set(data);
     });
   }
 
- 
-  Guardar() {  
-    if (!this.producto.nombre || !this.producto.cantidad || !this.producto.idTipo) {
-      alert('Complete todos los campos');
+  actualizarNombre(valor: string): void {
+    this.producto.update((p) => ({ ...p, nombre: valor }));
+  }
+
+  actualizarCantidad(valor: number): void {
+    this.producto.update((p) => ({ ...p, cantidad: valor }));
+  }
+
+  actualizarPrecio(valor: number): void {
+    this.producto.update((p) => ({ ...p, precio: valor }));
+  }
+
+  actualizarTipo(tipo: Tipos | null): void {
+    this.producto.update((p) => ({ ...p, idTipo: tipo }));
+  }
+
+  Guardar(): void {
+    const producto: Producto = {
+      ...this.producto(),
+      nombre: (this.producto().nombre || '').trim(),
+    };
+    this.producto.set(producto);
+
+    if (
+      !producto.nombre ||
+      !producto.cantidad ||
+      producto.precio === null ||
+      producto.precio === undefined ||
+      !producto.idTipo
+    ) {
+      this.alertService.warning('Complete todos los campos');
       return;
     }
-    this.service.createProducto(this.producto).subscribe({
+    if (producto.nombre.length > 40) {
+      this.alertService.warning('El nombre del producto no puede superar los 40 caracteres');
+      return;
+    }
+    this.service.createProducto(producto).subscribe({
       next: () => {
-        alert('Se agregó con éxito');
+        this.alertService.success('Se agregó con éxito');
         this.Listar();
       },
-      error: (err) => console.error('Error al guardar:', err)
+      error: (err) => {
+        console.error('Error al guardar:', err);
+        this.alertService.error('No se pudo guardar el producto');
+      },
     });
   }
 
-
-    Listar() {
+  Listar(): void {
     this.router.navigate(['listar']);
   }
 }

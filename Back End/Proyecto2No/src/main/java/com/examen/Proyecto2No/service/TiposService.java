@@ -1,25 +1,18 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package com.examen.Proyecto2No.service;
 
-import com.examen.Proyecto2No.entity.Tipos;
+import com.examen.Proyecto2No.dto.TipoRequest;
+import com.examen.Proyecto2No.dto.TipoResponse;
 import java.util.List;
 
-/**
- *
- * @author jefem
- */
 public interface TiposService {
 
-    List<Tipos> listar();
+    List<TipoResponse> listar();
 
-    Tipos listarId(int id);
+    TipoResponse listarId(int id);
 
-    Tipos add(Tipos Tipo);  
+    TipoResponse add(TipoRequest tipo);
 
-    Tipos edit(Tipos Tipo); 
+    TipoResponse edit(int id, TipoRequest tipo);
 
-    public Tipos delete(int id);
+    TipoResponse delete(int id);
 }

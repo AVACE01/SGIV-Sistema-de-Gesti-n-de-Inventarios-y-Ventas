@@ -1,14 +1,12 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.examen.Proyecto2No.controller;
 
-import com.examen.Proyecto2No.entity.Productos;
+import com.examen.Proyecto2No.dto.ProductoRequest;
+import com.examen.Proyecto2No.dto.ProductoResponse;
+import com.examen.Proyecto2No.security.RequierePermiso;
 import com.examen.Proyecto2No.service.ProductosService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,11 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- *
- * @author jefem
- */
-@CrossOrigin(origins = "http://localhost:4200", maxAge = 3600)
 @RestController
 @RequestMapping("/productos")
 public class ProductosController {
@@ -30,31 +23,33 @@ public class ProductosController {
     @Autowired
     private ProductosService service;
 
+    @RequierePermiso("productos:ver")
     @GetMapping
-    public List<Productos> listar() {
+    public List<ProductoResponse> listar() {
         return service.listar();
     }
 
+    @RequierePermiso("productos:crear")
     @PostMapping
-    public Productos agregar(@RequestBody Productos p) {
-        return service.add(p);
+    public ProductoResponse agregar(@Valid @RequestBody ProductoRequest producto) {
+        return service.add(producto);
     }
 
+    @RequierePermiso("productos:ver")
     @GetMapping(path = {"/{id}"})
-    public Productos listarId(@PathVariable("id") int id) {
+    public ProductoResponse listarId(@PathVariable("id") int id) {
         return service.listarId(id);
     }
 
-
+    @RequierePermiso("productos:editar")
     @PutMapping(path = {"/{id}"})
-    public Productos editar(@RequestBody Productos p, @PathVariable("id") int id) {
-        p.setIdProducto(id); 
-        return service.edit(p);
+    public ProductoResponse editar(@Valid @RequestBody ProductoRequest producto, @PathVariable("id") int id) {
+        return service.edit(id, producto);
     }
 
+    @RequierePermiso("productos:eliminar")
     @DeleteMapping(path = {"/{id}"})
-    public Productos eliminar(@PathVariable("id") int id) {
+    public ProductoResponse eliminar(@PathVariable("id") int id) {
         return service.delete(id);
     }
-
 }

@@ -1,39 +1,46 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Tipos } from '../../modelo/tipos';
 import { Router } from '@angular/router';
+import { Tipos } from '../../modelo/tipos';
 import { ServiceTipos } from '../../Service/service-tipos';
+import { Alert } from '../../Service/alert';
 
 @Component({
   selector: 'app-add',
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './add.html',
   styleUrl: './add.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddTipos {
-  Tipos: Tipos = new Tipos();
+  private readonly service = inject(ServiceTipos);
+  private readonly router = inject(Router);
+  private readonly alertService = inject(Alert);
 
-  constructor(
-    private service: ServiceTipos,
-    private router: Router,
-  ) {}
+  readonly Tipos = signal<Tipos>(new Tipos());
 
-  GuardarTipos() {
-    if (!this.Tipos.nombreTipo) {
-      alert('Complete todos los campos');
+  actualizarNombreTipo(valor: string): void {
+    this.Tipos.update((t) => ({ ...t, nombreTipo: valor }));
+  }
+
+  GuardarTipos(): void {
+    if (!this.Tipos().nombreTipo) {
+      this.alertService.warning('Complete todos los campos');
       return;
     }
-    this.service.createTipos(this.Tipos).subscribe({
+    this.service.createTipos(this.Tipos()).subscribe({
       next: () => {
-        alert('Se agregó con éxito');
+        this.alertService.success('Se agregó con éxito');
         this.ListarTipos();
       },
-      error: (err) => console.error('Error al guardar:', err),
+      error: (err) => {
+        console.error('Error al guardar:', err);
+        this.alertService.error('No se pudo guardar el tipo');
+      },
     });
   }
 
-  ListarTipos() {
+  ListarTipos(): void {
     this.router.navigate(['/tipos/listar']);
   }
 }

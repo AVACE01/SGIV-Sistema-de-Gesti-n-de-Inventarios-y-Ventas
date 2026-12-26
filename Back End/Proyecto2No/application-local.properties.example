@@ -1,0 +1,5 @@
+# Copia este archivo como application-local.properties (ignorado por Git)
+# y ajusta las credenciales de tu MySQL local. También puedes definir las
+# variables de entorno DB_USERNAME y DB_PASSWORD sin crear este archivo.
+spring.datasource.username=${DB_USERNAME:root}
+spring.datasource.password=${DB_PASSWORD:root}

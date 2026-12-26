@@ -1,17 +1,21 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { Listar } from './listar';
+import { Listartipos } from './listar';
 
-describe('Listar', () => {
-  let component: Listar;
-  let fixture: ComponentFixture<Listar>;
+describe('Listartipos', () => {
+  let component: Listartipos;
+  let fixture: ComponentFixture<Listartipos>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Listar],
+      imports: [Listartipos],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Listar);
+    fixture = TestBed.createComponent(Listartipos);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

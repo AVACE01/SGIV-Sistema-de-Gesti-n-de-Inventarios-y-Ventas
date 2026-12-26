@@ -1,22 +1,12 @@
-import { Component, signal } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { AlertHostComponent } from './shared/alert-host/alert-host.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, AlertHostComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected readonly title = signal('Proyecto2No');
-
-  constructor(private router: Router) {}
-
-  ListarTipos() {
-    this.router.navigate(['/tipos/listar']);
-  }
-
-  Listar() {
-    this.router.navigate(['listar']);
-  }
-}
+export class App {}

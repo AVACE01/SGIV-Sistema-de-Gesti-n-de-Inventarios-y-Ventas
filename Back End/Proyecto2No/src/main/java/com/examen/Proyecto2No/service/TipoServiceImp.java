@@ -1,50 +1,60 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.examen.Proyecto2No.service;
 
+import com.examen.Proyecto2No.dto.TipoRequest;
+import com.examen.Proyecto2No.dto.TipoResponse;
 import com.examen.Proyecto2No.entity.Tipos;
 import com.examen.Proyecto2No.repository.TiposRepository;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-/**
- *
- * @author jefem
- */
 @Service
 public class TipoServiceImp implements TiposService {
-@Autowired
+
+    @Autowired
     private TiposRepository repositorio;
 
     @Override
-    public List<Tipos> listar() {
-        return repositorio.findAll();
+    @Transactional(readOnly = true)
+    public List<TipoResponse> listar() {
+        return repositorio.findAll().stream()
+                .map(DtoMapper::toTipoResponse)
+                .toList();
     }
 
     @Override
-    public Tipos listarId(int id) {
-        return repositorio.findById(id).orElse(null);
+    @Transactional(readOnly = true)
+    public TipoResponse listarId(int id) {
+        return repositorio.findById(id)
+                .map(DtoMapper::toTipoResponse)
+                .orElse(null);
     }
 
     @Override
-    public Tipos add(Tipos t) {
-        return repositorio.save(t);
+    @Transactional
+    public TipoResponse add(TipoRequest tipo) {
+        Tipos entidad = new Tipos();
+        entidad.setNombreTipo(tipo.nombreTipo());
+        return DtoMapper.toTipoResponse(repositorio.save(entidad));
     }
 
     @Override
-    public Tipos edit(Tipos t) {
-        return repositorio.save(t);
+    @Transactional
+    public TipoResponse edit(int id, TipoRequest tipo) {
+        Tipos entidad = new Tipos();
+        entidad.setIdTipo(id);
+        entidad.setNombreTipo(tipo.nombreTipo());
+        return DtoMapper.toTipoResponse(repositorio.save(entidad));
     }
 
     @Override
-    public Tipos delete(int id) {
-        Tipos t = repositorio.findById(id).orElse(null);
-        if (t != null) {
-            repositorio.delete(t);
+    @Transactional
+    public TipoResponse delete(int id) {
+        Tipos tipo = repositorio.findById(id).orElse(null);
+        if (tipo != null) {
+            repositorio.delete(tipo);
         }
-        return t;
+        return DtoMapper.toTipoResponse(tipo);
     }
 }

@@ -41,6 +41,8 @@ public class Productos implements Serializable {
     private String nombre;
     @Column(name = "cantidad")
     private Integer cantidad;
+    @Column(name = "precio")
+    private Double precio;
     @JoinColumn(name = "id_tipo", referencedColumnName = "id_tipo",nullable = false)
     @ManyToOne
     private Tipos idTipo;
@@ -79,6 +81,14 @@ public class Productos implements Serializable {
 
     public void setCantidad(Integer cantidad) {
         this.cantidad = cantidad;
+    }
+
+    public Double getPrecio() {
+        return precio;
+    }
+
+    public void setPrecio(Double precio) {
+        this.precio = precio;
     }
 
     public Tipos getIdTipo() {

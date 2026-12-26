@@ -1,26 +1,18 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package com.examen.Proyecto2No.service;
 
-import com.examen.Proyecto2No.entity.Productos;
+import com.examen.Proyecto2No.dto.ProductoRequest;
+import com.examen.Proyecto2No.dto.ProductoResponse;
 import java.util.List;
 
-/**
- *
- * @author jefem
- */
 public interface ProductosService {
 
-   public List<Productos> listar();
+    List<ProductoResponse> listar();
 
-   public Productos listarId(int id);
+    ProductoResponse listarId(int id);
 
-   public Productos add(Productos producto); 
+    ProductoResponse add(ProductoRequest producto);
 
-   public Productos edit(Productos producto); 
+    ProductoResponse edit(int id, ProductoRequest producto);
 
-    public Productos delete(int id);            
-
+    ProductoResponse delete(int id);
 }

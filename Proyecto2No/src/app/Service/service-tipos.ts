@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Tipos } from '../modelo/tipos';
 
 export interface ProductoP {
@@ -12,30 +13,26 @@ export interface ProductoP {
   providedIn: 'root',
 })
 export class ServiceTipos {
-  private apiUrlTipos = 'http://localhost:8080/Proyecto2No/tipos';
-
-  constructor(private http: HttpClient) {}
+  private readonly http = inject(HttpClient);
+  private readonly apiUrlTipos = `${environment.apiBaseUrl}/tipos`;
 
   getTipos(): Observable<Tipos[]> {
     return this.http.get<Tipos[]>(this.apiUrlTipos);
   }
 
-
   createTipos(tipos: Tipos): Observable<Tipos> {
-      return this.http.post<Tipos>(this.apiUrlTipos, tipos);
-    }
+    return this.http.post<Tipos>(this.apiUrlTipos, tipos);
+  }
 
-
-  deleteTipos(tipos: Tipos) {
+  deleteTipos(tipos: Tipos): Observable<Tipos> {
     return this.http.delete<Tipos>(this.apiUrlTipos + '/' + tipos.idTipo);
   }
 
+  getTiposId(id: number): Observable<Tipos> {
+    return this.http.get<Tipos>(this.apiUrlTipos + '/' + id);
+  }
 
-    getTiposId(id: number) {
-      return this.http.get<Tipos>(this.apiUrlTipos + '/' + id);
-    }
-
-  editTipos(tipos: Tipos) {
-    return this.http.put<Tipos>(this.apiUrlTipos + '/' + tipos.idTipo,tipos);
+  editTipos(tipos: Tipos): Observable<Tipos> {
+    return this.http.put<Tipos>(this.apiUrlTipos + '/' + tipos.idTipo, tipos);
   }
 }

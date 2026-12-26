@@ -1,0 +1,149 @@
+:host {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 1090;
+  width: min(26rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.alert-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.alert-card {
+  --alerta-color: var(--p2n-purple);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  overflow: hidden;
+  padding: 0.95rem 1rem 1.05rem;
+  background-color: var(--p2n-surface);
+  border: 1px solid var(--p2n-border);
+  border-left: 0.35rem solid var(--alerta-color);
+  border-radius: 0.9rem;
+  box-shadow: var(--p2n-shadow-hover);
+  pointer-events: auto;
+  animation: alerta-entrada 0.25s ease-out;
+}
+
+.alert-card--success {
+  --alerta-color: var(--p2n-cyan);
+}
+
+.alert-card--danger {
+  --alerta-color: var(--bs-danger);
+}
+
+.alert-card--warning {
+  --alerta-color: var(--bs-warning);
+}
+
+.alert-card--info {
+  --alerta-color: var(--p2n-purple);
+}
+
+.alert-card__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--alerta-color) 15%, transparent);
+  color: var(--alerta-color);
+  font-size: 1.2rem;
+}
+
+.alert-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.alert-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--p2n-text);
+}
+
+.alert-card__message {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--p2n-muted);
+  overflow-wrap: anywhere;
+}
+
+.alert-card__close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--p2n-muted);
+  font-size: 0.85rem;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.alert-card__close:hover {
+  background-color: var(--p2n-bg);
+  color: var(--p2n-text);
+}
+
+.alert-card__close:focus-visible {
+  outline: 2px solid var(--alerta-color);
+  outline-offset: 2px;
+}
+
+.alert-card__progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0.22rem;
+  background-color: var(--alerta-color);
+  transform-origin: left;
+  animation: alerta-progreso 3s linear forwards;
+}
+
+@keyframes alerta-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes alerta-progreso {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-card,
+  .alert-card__progress {
+    animation: none;
+  }
+}

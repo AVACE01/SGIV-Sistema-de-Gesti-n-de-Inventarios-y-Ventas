@@ -1,60 +1,89 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
-import { ServiceTipos } from '../../Service/service-tipos';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Tipos } from '../../modelo/tipos';
+import { ServiceTipos } from '../../Service/service-tipos';
+import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-listar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [FormsModule, ConfirmModalComponent],
   templateUrl: './listar.html',
   styleUrl: './listar.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Listartipos implements OnInit {
-  Tipos2: Tipos[] = [];
+  private readonly service = inject(ServiceTipos);
+  private readonly router = inject(Router);
 
-  constructor(
-    private service: ServiceTipos,
-    private router: Router,
-    private cdr: ChangeDetectorRef,
-  ) {}
+  readonly Tipos2 = signal<Tipos[]>([]);
+  readonly filtroTexto = signal('');
 
-  ngOnInit() {
-  this.ListarTipos();
+  readonly mostrarModalEliminar = signal(false);
+  readonly tipoAEliminar = signal<Tipos | null>(null);
+
+  readonly tiposFiltrados = computed(() => {
+    const tipos = this.Tipos2();
+    const texto = this.filtroTexto();
+    if (!texto || texto.trim() === '') {
+      return tipos;
+    }
+    const txt = texto.toLowerCase().trim();
+    return tipos.filter((t) => t.nombreTipo && t.nombreTipo.toLowerCase().includes(txt));
+  });
+
+  ngOnInit(): void {
+    this.ListarTipos();
   }
 
-  ListarTipos() {
+  ListarTipos(): void {
     this.service.getTipos().subscribe((data) => {
-      this.Tipos2 = data;
-      this.cdr.detectChanges();
+      this.Tipos2.set(data);
     });
   }
 
-  NuevoTipos() {
+  NuevoTipos(): void {
     this.router.navigate(['tipos/add']);
   }
 
-  DeteleTipos(tipos: Tipos) {
-    const confirmacion = window.confirm(`¿Eliminar "${tipos.nombreTipo}"?`);
-    if (!confirmacion) return;
+  DeteleTipos(tipos: Tipos): void {
+    this.tipoAEliminar.set(tipos);
+    this.mostrarModalEliminar.set(true);
+  }
 
-    this.service.deleteTipos(tipos).subscribe({
+  confirmarEliminacion(): void {
+    const tipo = this.tipoAEliminar();
+    if (!tipo) return;
+
+    this.service.deleteTipos(tipo).subscribe({
       next: () => {
+        this.mostrarModalEliminar.set(false);
+        this.tipoAEliminar.set(null);
         this.ListarTipos();
-        alert('Producto eliminado');
       },
       error: (err) => {
         console.error('Error al eliminar:', err);
-        alert('No se pudo eliminar el producto');
+        this.mostrarModalEliminar.set(false);
+        this.tipoAEliminar.set(null);
       },
     });
   }
 
+  cancelarEliminacion(): void {
+    this.mostrarModalEliminar.set(false);
+    this.tipoAEliminar.set(null);
+  }
 
-
-   EditarTipos(tipos: Tipos): void {
-      localStorage.setItem('idTipo', tipos.idTipo.toString());
-      this.router.navigate(['tipos/edit']);
-    }
+  EditarTipos(tipos: Tipos): void {
+    localStorage.setItem('idTipo', tipos.idTipo.toString());
+    this.router.navigate(['tipos/edit']);
+  }
 }

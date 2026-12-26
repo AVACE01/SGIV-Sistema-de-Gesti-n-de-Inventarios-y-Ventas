@@ -1,55 +1,309 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+/* ============================================================
+   Shell de la aplicación · Header, main y footer
+   ============================================================ */
+
+:host {
+  display: block;
+  min-height: 100vh;
 }
 
-body {
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #8e44ad 100%);
-    min-height: 100vh;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+.app-shell {
+  background-color: var(--p2n-bg);
 }
 
-.main {
-    padding: 30px;
-    min-height: 100vh;
+/* ------------------------- NAVBAR ------------------------- */
+.app-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  padding: 0.65rem 0;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--p2n-border);
+  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.06);
 }
 
-.content {
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 30px;
-    padding: 40px;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(10px);
-    animation: slideIn 0.5s ease-out;
+/* Marca / Logo */
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0;
+  margin: 0;
 }
 
-@keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateY(-30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.app-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--p2n-purple) 0%, #8b5cf6 100%);
+  color: #fff;
+  font-size: 1.15rem;
+  box-shadow: 0 6px 16px rgba(107, 60, 243, 0.28);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.content::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 5px;
-    background: linear-gradient(90deg, #1e3c72, #2a5298, #8e44ad);
-    border-radius: 30px 30px 0 0;
+.app-brand:hover .app-brand-mark {
+  transform: translateY(-1px) rotate(-4deg);
+  box-shadow: 0 10px 22px rgba(107, 60, 243, 0.34);
 }
 
-.content {
-    position: relative;
+.app-brand-text {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--p2n-text);
+  line-height: 1;
 }
 
-.content> :last-child {
-    margin-top: 30px;
+.app-brand-accent {
+  color: var(--p2n-purple);
+}
+
+/* Botón hamburguesa */
+.app-toggler {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--p2n-border);
+  border-radius: 0.7rem;
+  color: var(--p2n-purple);
+  font-size: 1.3rem;
+  line-height: 1;
+  box-shadow: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.app-toggler:hover {
+  background: var(--p2n-purple-soft);
+  border-color: rgba(107, 60, 243, 0.35);
+}
+
+.app-toggler:focus {
+  box-shadow: 0 0 0 0.2rem rgba(107, 60, 243, 0.18);
+  outline: none;
+}
+
+/* Enlaces de navegación */
+.app-nav {
+  gap: 0.25rem;
+}
+
+.app-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.95rem !important;
+  border-radius: 0.75rem;
+  color: var(--p2n-muted) !important;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.app-nav-link i {
+  font-size: 1.05rem;
+  color: #9aa3af;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Línea inferior animada */
+.app-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.95rem;
+  right: 0.95rem;
+  bottom: 0.26rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--p2n-purple), var(--p2n-cyan));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease;
+}
+
+.app-nav-link:hover,
+.app-nav-link:focus-visible {
+  color: var(--p2n-purple) !important;
+  background: var(--p2n-purple-soft);
+  outline: none;
+}
+
+.app-nav-link:hover i,
+.app-nav-link:focus-visible i {
+  color: var(--p2n-cyan);
+  transform: translateY(-1px);
+}
+
+.app-nav-link:hover::after,
+.app-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Enlaces de administrador: acento cian */
+.app-nav-link--admin i {
+  color: var(--p2n-cyan);
+}
+
+.app-nav-link--admin:hover,
+.app-nav-link--admin:focus-visible {
+  color: #0f9f7a !important;
+  background: rgba(32, 201, 151, 0.1);
+}
+
+.app-nav-link--admin:hover::after,
+.app-nav-link--admin:focus-visible::after {
+  background: linear-gradient(90deg, var(--p2n-cyan), var(--p2n-purple));
+}
+
+/* --------------------- ÁREA DE USUARIO -------------------- */
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--p2n-border);
+}
+
+.app-user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p2n-purple) 0%, var(--p2n-cyan) 100%);
+  color: #fff;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 12px rgba(107, 60, 243, 0.25);
+}
+
+.app-user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.app-user-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--p2n-text);
+}
+
+.app-user-role {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--p2n-purple);
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
+}
+
+/* Botón Cerrar Sesión (rosa suave) */
+.app-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(232, 62, 140, 0.28);
+  border-radius: 0.7rem;
+  background: rgba(232, 62, 140, 0.09);
+  color: #d63384;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.app-logout:hover {
+  background: var(--p2n-pink);
+  border-color: var(--p2n-pink);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(232, 62, 140, 0.3);
+  transform: translateY(-1px);
+}
+
+.app-logout:focus {
+  box-shadow: 0 0 0 0.2rem rgba(232, 62, 140, 0.18);
+  outline: none;
+}
+
+/* ------------------------- MAIN -------------------------- */
+.app-main {
+  background-color: var(--p2n-bg);
+}
+
+/* ------------------------- FOOTER ------------------------ */
+.app-footer {
+  padding: 1rem 0;
+  background: var(--p2n-surface);
+  border-top: 1px solid var(--p2n-border);
+  color: var(--p2n-muted);
+  font-size: 0.8rem;
+}
+
+.app-footer-sub {
+  color: #9ca3af;
+}
+
+/* ---------------------- RESPONSIVE ----------------------- */
+@media (max-width: 991.98px) {
+  .app-navbar {
+    padding: 0.55rem 0;
+  }
+
+  .app-navbar .navbar-collapse {
+    margin-top: 0.6rem;
+    padding: 0.5rem 0.75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--p2n-border);
+    border-radius: 0.9rem;
+    box-shadow: var(--p2n-shadow);
+  }
+
+  .app-nav {
+    gap: 0.15rem;
+    padding: 0.25rem 0;
+  }
+
+  .app-nav-link {
+    padding: 0.65rem 0.8rem !important;
+  }
+
+  /* En móvil no mostramos la línea inferior, usamos fondo suave */
+  .app-nav-link::after {
+    display: none;
+  }
+
+  .app-user {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    padding: 0.9rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--p2n-border);
+  }
 }

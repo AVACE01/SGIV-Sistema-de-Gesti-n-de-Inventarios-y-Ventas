@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+/* Contenedor con scroll vertical y encabezado fijo */
+.tabla-scroll-fija {
+  max-height: 340px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.tabla-scroll-fija table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1000px;
+}
+
+.tabla-scroll-fija thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tabla-scroll-fija td {
+  vertical-align: middle;
+}
+
+.tabla-scroll-fija td:last-child {
+  white-space: nowrap;
+}

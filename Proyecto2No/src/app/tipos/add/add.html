@@ -1,18 +1,25 @@
 <div class="container col-md-6">
-    <div class="card">
-        <div class="card-header">
-            <h3 class="text-center">Agregar Nuevo Tipo</h3>
-        </div>
-        <div class="card-body">
-            <div class="form-group">
-                <label>Nombre del Tipo</label>
-                <input type="text" class="form-control" [(ngModel)]="Tipos.nombreTipo" placeholder="Ej: Electrónica, Ropa, etc." required />
-            </div>
-
-            <div class="modal-footer d-flex gap-2 mt-3">
-                <button class="btn btn-secondary" (click)="ListarTipos()">Cancelar</button>
-                <button class="btn btn-primary" (click)="GuardarTipos()">Guardar</button>
-            </div>
-        </div>
+  <div class="card">
+    <div class="card-header">
+      <h3 class="text-center">Agregar Nuevo Tipo</h3>
     </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label>Nombre del Tipo</label>
+        <input
+          type="text"
+          class="form-control"
+          [ngModel]="Tipos().nombreTipo"
+          (ngModelChange)="actualizarNombreTipo($event)"
+          placeholder="Ej: Electrónica, Ropa, etc."
+          required
+        />
+      </div>
+
+      <div class="modal-footer d-flex gap-2 mt-3">
+        <button class="btn btn-secondary" (click)="ListarTipos()">Cancelar</button>
+        <button class="btn btn-primary" (click)="GuardarTipos()">Guardar</button>
+      </div>
+    </div>
+  </div>
 </div>

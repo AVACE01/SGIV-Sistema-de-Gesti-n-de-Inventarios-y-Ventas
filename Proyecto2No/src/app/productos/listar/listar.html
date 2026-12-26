@@ -1,41 +1,126 @@
-<div class="table-responsive">
-    <h4 class="text-center">Productos</h4>
-    <div class="card-body">
-        <div class="text-center my-4">
-            <button (click)="Nuevo()" class="btn btn-success btn-lg px-4 shadow-sm">Nuevo Producto</button>
-        </div>
-
-        <div class="mt-4">
-            <router-outlet></router-outlet>
-        </div>
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div>
+      <h3 class="fw-bold mb-1 text-dark">Catálogo de Productos</h3>
+      <p class="text-muted small mb-0">Gestiona los productos registrados y su stock disponible.</p>
     </div>
+    <button (click)="Nuevo()" class="btn btn-primary px-4 py-2 shadow-sm fw-semibold rounded-3">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo Producto
+    </button>
+  </div>
 
+  <div class="mt-2 mb-4">
+    <router-outlet></router-outlet>
+  </div>
 
+  <!-- Modal de confirmación para eliminar producto -->
+  <app-confirm-modal
+    [mostrar]="mostrarModalEliminar()"
+    [titulo]="'¿Eliminar producto?'"
+    [mensaje]="
+      '¿Estás seguro de que deseas eliminar &quot;' +
+      (productoAEliminar()?.nombre || '') +
+      '&quot;? Esta acción no se puede deshacer.'
+    "
+    (confirmar)="confirmarEliminacion()"
+    (cancelar)="cancelarEliminacion()"
+  ></app-confirm-modal>
 
-    <table class="table table-hover table-bordered">
+  <!-- Buscador (mismo patrón que Ventas) -->
+  <div class="mb-3">
+    <div class="input-group">
+      <span class="input-group-text bg-white border-end-0">
+        <i class="bi bi-search text-muted"></i>
+      </span>
+      <input
+        type="text"
+        class="form-control border-start-0 py-2"
+        [ngModel]="filtroTexto()"
+        (ngModelChange)="filtroTexto.set($event)"
+        placeholder="Buscar producto por nombre o categoría..."
+        aria-label="Buscar producto"
+      />
+      @if (filtroTexto()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary border-start-0"
+          (click)="filtroTexto.set('')"
+          title="Limpiar búsqueda"
+          aria-label="Limpiar búsqueda"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Tabla con scroll y encabezado fijo -->
+  <div class="rounded-3 shadow-sm border overflow-hidden">
+    <div class="tabla-scroll-fija">
+      <table class="table table-hover align-middle mb-0">
         <thead class="table-dark">
-            <tr>
-                <th>Nombre</th>
-                <th>Cantidad</th>
-                <th>Tipo</th>
-                <th>Acciones</th>
-            </tr>
+          <tr>
+            <th class="py-3 px-3" style="width: 33%">Nombre</th>
+            <th class="py-3 px-3" style="width: 14%">Cantidad</th>
+            <th class="py-3 px-3" style="width: 12%">Precio</th>
+            <th class="py-3 px-3" style="width: 18%">Tipo de Producto</th>
+            <th class="py-3 px-3" style="width: 23%">Acciones</th>
+          </tr>
         </thead>
         <tbody>
-            <tr *ngFor="let X of Productos2" class="text-center">
-                <td>{{ X.nombre }}</td>
-                <td>{{ X.cantidad }}</td>
-                <td>{{ X.idTipo?.nombreTipo }}</td>
-                <td>
-                    <button class="btn btn-warning btn-sm me-2" (click)=" Editar(X)">Editar</button>
-                    <button type=" button " class="btn btn-outline-danger" (click)="Detele(X)">
-            Elimina
-          </button>
-                </td>
+          @if (Productos2().length === 0 && !filtroTexto()) {
+            <tr>
+              <td colspan="5" class="text-center py-5 text-muted">
+                <i class="bi bi-box-seam fs-2 text-secondary opacity-50 d-block mb-2"></i>
+                <p class="lead mb-2" role="status">No hay datos disponibles</p>
+                <button (click)="Nuevo()" class="btn btn-outline-primary btn-sm">
+                  Registrar el primero
+                </button>
+              </td>
             </tr>
-            <tr *ngIf="Productos2.length === 0">
-                <td colspan="5 " class="text-center">No hay productos registrados</td>
+          } @else if (Productos2().length > 0 && productosFiltrados().length === 0) {
+            <tr>
+              <td colspan="5" class="text-center py-5 text-muted">
+                <i class="bi bi-search fs-2 text-secondary opacity-50 d-block mb-2"></i>
+                <p class="lead mb-1" role="status">No se encontraron resultados para la búsqueda</p>
+                <small>Intenta con otro nombre o categoría.</small>
+              </td>
             </tr>
+          }
+          @for (X of productosFiltrados(); track X.idProducto) {
+            <tr>
+              <td class="px-3 fw-semibold text-dark">{{ X.nombre }}</td>
+              <td class="px-3">
+                <span class="badge rounded-pill bg-light text-dark border px-3 py-2 fw-semibold">
+                  {{ X.cantidad }} unidades
+                </span>
+              </td>
+              <td class="px-3 fw-semibold text-success">
+                ${{ X.precio != null ? (X.precio | number: '1.2-2') : '0.00' }}
+              </td>
+              <td class="px-3">
+                <span
+                  class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2"
+                >
+                  {{ X.idTipo?.nombreTipo || 'Sin categoría' }}
+                </span>
+              </td>
+              <td class="px-3">
+                <button class="btn btn-outline-primary btn-sm me-2 rounded-2" (click)="Editar(X)">
+                  <i class="bi bi-pencil-square me-1"></i> Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-danger btn-sm rounded-2"
+                  (click)="Detele(X)"
+                >
+                  <i class="bi bi-trash me-1"></i> Eliminar
+                </button>
+              </td>
+            </tr>
+          }
         </tbody>
-    </table>
+      </table>
+    </div>
+  </div>
 </div>

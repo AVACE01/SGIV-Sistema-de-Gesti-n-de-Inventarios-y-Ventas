@@ -1,88 +1,116 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { Service } from '../../Service/service';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Producto } from '../../modelo/productos';
 import { Tipos } from '../../modelo/tipos';
+import { Service } from '../../Service/service';
 import { ServiceTipos } from '../../Service/service-tipos';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Alert } from '../../Service/alert';
 
 @Component({
   selector: 'app-edit',
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   standalone: true,
   templateUrl: './edit.html',
   styleUrl: './edit.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Edit implements OnInit {
-  Productos2: Producto = new Producto();
+  private readonly service = inject(Service);
+  private readonly router = inject(Router);
+  private readonly serviceTipos = inject(ServiceTipos);
+  private readonly alertService = inject(Alert);
 
-  tipoIdSeleccionado: number | null = null;
+  readonly Productos2 = signal<Producto>(new Producto());
+  readonly tipos = signal<Tipos[]>([]);
 
-  tipos: Tipos[] = [];
-  constructor(
-    private service: Service,
-    private router: Router,
-    private serviceTipos: ServiceTipos,
-    private cdr: ChangeDetectorRef,
-  ) {}
-
-  ngOnInit() {
+  ngOnInit(): void {
     this.serviceTipos.getTipos().subscribe((data) => {
-      this.tipos = data;
-      this.cdr.detectChanges();
+      this.tipos.set(data);
     });
 
     this.Editar();
   }
 
-  Editar() {
+  actualizarNombre(valor: string): void {
+    this.Productos2.update((p) => ({ ...p, nombre: valor }));
+  }
+
+  actualizarCantidad(valor: number): void {
+    this.Productos2.update((p) => ({ ...p, cantidad: valor }));
+  }
+
+  actualizarPrecio(valor: number): void {
+    this.Productos2.update((p) => ({ ...p, precio: valor }));
+  }
+
+  actualizarTipo(tipo: Tipos | null): void {
+    this.Productos2.update((p) => ({ ...p, idTipo: tipo }));
+  }
+
+  Editar(): void {
     const idProductoRaw = localStorage.getItem('idProducto');
     if (!idProductoRaw) {
-      alert('No se encontró el producto a editar');
+      this.alertService.warning('No se encontró el producto a editar');
       this.router.navigate(['listar']);
       return;
     }
     const idProducto = +idProductoRaw;
     if (isNaN(idProducto)) {
-      alert('ID de producto inválido');
-        this.Listar();
+      this.alertService.warning('ID de producto inválido');
+      this.Listar();
       return;
     }
     this.service.getProductoId(idProducto).subscribe({
       next: (data) => {
-        this.Productos2 = data;
+        this.Productos2.set(data);
       },
       error: (err) => {
         console.error('Error al cargar producto:', err);
-        alert('No se pudo cargar el producto');
+        this.alertService.error('No se pudo cargar el producto');
         this.Listar();
       },
     });
   }
 
-  Actualizar() {
-    if (!this.Productos2.nombre || !this.Productos2.cantidad || !this.Productos2.idTipo) {
-      alert('Complete todos los campos');
+  Actualizar(): void {
+    const producto: Producto = {
+      ...this.Productos2(),
+      nombre: (this.Productos2().nombre || '').trim(),
+    };
+    this.Productos2.set(producto);
+
+    if (
+      !producto.nombre ||
+      !producto.cantidad ||
+      producto.precio === null ||
+      producto.precio === undefined ||
+      !producto.idTipo
+    ) {
+      this.alertService.warning('Complete todos los campos');
       return;
     }
-    this.service.editProducto(this.Productos2).subscribe({
+    if (producto.nombre.length > 40) {
+      this.alertService.warning('El nombre del producto no puede superar los 40 caracteres');
+      return;
+    }
+    this.service.editProducto(producto).subscribe({
       next: () => {
-        alert('Se actualizó con éxito');
+        this.alertService.success('Se actualizó con éxito');
         this.Listar();
       },
       error: (err) => {
         console.error('Error al actualizar:', err);
-        alert('No se pudo actualizar el producto');
+        this.alertService.error('No se pudo actualizar el producto');
       },
     });
   }
 
-  Listar() {
+  Listar(): void {
     this.router.navigate(['listar']);
   }
 
-  compararTipos(tipo1: Tipos, tipo2: Tipos): boolean {
+  compararTipos(tipo1: Tipos | null, tipo2: Tipos | null): boolean {
     return tipo1 && tipo2 ? tipo1.idTipo === tipo2.idTipo : tipo1 === tipo2;
   }
 }

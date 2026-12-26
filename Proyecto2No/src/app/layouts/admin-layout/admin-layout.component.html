@@ -1,0 +1,146 @@
+<div class="app-shell d-flex flex-column min-vh-100">
+  <!-- ================= HEADER / NAVBAR ================= -->
+  <nav class="app-navbar navbar navbar-expand-lg sticky-top">
+    <div class="container">
+      <!-- Logo / Nombre -->
+      <a
+        class="navbar-brand app-brand d-flex align-items-center gap-2"
+        routerLink="/listar"
+        (click)="cerrarMenu()"
+      >
+        <span class="app-brand-mark">
+          <i class="bi bi-hexagon-fill"></i>
+        </span>
+        <span class="app-brand-text">Proyecto<span class="app-brand-accent">2No</span></span>
+      </a>
+
+      <!-- Botón hamburguesa (móvil) -->
+      <button
+        class="navbar-toggler app-toggler"
+        type="button"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuAbierto()"
+        aria-controls="navbarPrincipal"
+        aria-label="Abrir menú de navegación"
+      >
+        <i class="bi" [class.bi-x-lg]="menuAbierto()" [class.bi-list]="!menuAbierto()"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarPrincipal" [class.show]="menuAbierto()">
+        <!-- Enlaces principales -->
+        @if (autenticado()) {
+          <ul class="navbar-nav app-nav mx-lg-auto mb-3 mb-lg-0">
+            @if (puedeVerProductos()) {
+              <li class="nav-item">
+                <a
+                  class="nav-link app-nav-link"
+                  role="button"
+                  routerLink="/listar"
+                  (click)="Listar(); cerrarMenu()"
+                >
+                  <i class="bi bi-box-seam"></i>
+                  <span>Productos</span>
+                </a>
+              </li>
+            }
+            @if (puedeVerTipos()) {
+              <li class="nav-item">
+                <a
+                  class="nav-link app-nav-link"
+                  role="button"
+                  routerLink="/tipos/listar"
+                  (click)="ListarTipos(); cerrarMenu()"
+                >
+                  <i class="bi bi-tags"></i>
+                  <span>Tipos</span>
+                </a>
+              </li>
+            }
+            @if (puedeVerVentas()) {
+              <li class="nav-item">
+                <a
+                  class="nav-link app-nav-link"
+                  role="button"
+                  routerLink="/ventas"
+                  (click)="irAVentas(); cerrarMenu()"
+                >
+                  <i class="bi bi-cart3"></i>
+                  <span>Ventas</span>
+                </a>
+              </li>
+            }
+
+            <!-- Solo Administrador -->
+            @if (esAdmin()) {
+              <li class="nav-item">
+                <a
+                  class="nav-link app-nav-link app-nav-link--admin"
+                  role="button"
+                  routerLink="/admin/gestion-usuarios"
+                  (click)="ListarUsuarios(); cerrarMenu()"
+                >
+                  <i class="bi bi-people"></i>
+                  <span>Gestión de Usuarios</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link app-nav-link app-nav-link--admin"
+                  role="button"
+                  routerLink="/admin/permisos"
+                  (click)="irAPermisos(); cerrarMenu()"
+                >
+                  <i class="bi bi-shield-lock"></i>
+                  <span>Matriz de Permisos</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- Área de usuario -->
+        @if (autenticado()) {
+          <div class="app-user">
+            <div class="app-user-info">
+              <div class="app-avatar">
+                <i class="bi bi-person-fill"></i>
+              </div>
+              <div class="app-user-meta">
+                <span class="app-user-name">
+                  {{ sesion()?.nombre || sesion()?.username }}
+                </span>
+                @if (sesion()?.rol) {
+                  <span class="app-user-role">
+                    {{ sesion()?.rol?.nombre }}
+                  </span>
+                }
+              </div>
+            </div>
+
+            <button class="btn app-logout" type="button" (click)="CerrarSesion()">
+              <i class="bi bi-box-arrow-right"></i>
+              <span class="d-none d-sm-inline">Cerrar Sesión</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= CONTENIDO ================= -->
+  <main class="app-main flex-grow-1">
+    <div class="container py-4 py-lg-5">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="app-footer">
+    <div
+      class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2"
+    >
+      <small>© 2026 Proyecto2No · Softura Solutions</small>
+      <small class="app-footer-sub">Examen de Proyecto Web de Conocimientos</small>
+    </div>
+  </footer>
+</div>

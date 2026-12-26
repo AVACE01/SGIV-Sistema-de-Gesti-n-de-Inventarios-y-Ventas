@@ -1,17 +1,21 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { Add } from './add';
+import { AddTipos } from './add';
 
-describe('Add', () => {
-  let component: Add;
-  let fixture: ComponentFixture<Add>;
+describe('AddTipos', () => {
+  let component: AddTipos;
+  let fixture: ComponentFixture<AddTipos>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Add],
+      imports: [AddTipos],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Add);
+    fixture = TestBed.createComponent(AddTipos);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

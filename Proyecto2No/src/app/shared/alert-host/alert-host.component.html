@@ -1,0 +1,25 @@
+<div class="alert-stack" aria-live="polite" aria-relevant="additions">
+  @for (alerta of alertas(); track alerta.id) {
+    <div class="alert-card alert-card--{{ alerta.tipo }}" role="alert" aria-atomic="true">
+      <span class="alert-card__icon" aria-hidden="true">
+        <i class="bi {{ alerta.icono }}"></i>
+      </span>
+
+      <div class="alert-card__body">
+        <p class="alert-card__title">{{ alerta.titulo }}</p>
+        <p class="alert-card__message">{{ alerta.mensaje }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="alert-card__close"
+        (click)="cerrar(alerta.id)"
+        aria-label="Cerrar notificación"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+
+      <span class="alert-card__progress" aria-hidden="true"></span>
+    </div>
+  }
+</div>
