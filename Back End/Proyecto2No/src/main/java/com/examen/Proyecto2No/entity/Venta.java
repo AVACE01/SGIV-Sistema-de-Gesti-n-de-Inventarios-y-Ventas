@@ -3,6 +3,7 @@ package com.examen.Proyecto2No.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -11,14 +12,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "ventas")
-public class Venta implements Serializable {
+public class Venta extends AuditableEntity {
 
     private static final long serialVersionUID = 1L;
 
@@ -30,6 +30,10 @@ public class Venta implements Serializable {
     @ManyToOne(optional = false)
     @JoinColumn(name = "usuario_id", referencedColumnName = "id_usuario", nullable = false)
     private Usuario usuario;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tenant_id", referencedColumnName = "id", nullable = false, updatable = false)
+    private Negocio tenant;
 
     @Column(name = "fecha_registro", nullable = false)
     private LocalDateTime fechaRegistro;
@@ -97,6 +101,39 @@ public class Venta implements Serializable {
     public void addDetalle(VentaDetalle detalle) {
         detalles.add(detalle);
         detalle.setVenta(this);
+    }
+
+    public Negocio getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(Negocio tenant) {
+        this.tenant = tenant;
+    }
+
+    public Integer getTenantId() {
+        return tenant != null ? tenant.getId() : null;
+    }
+
+    @Override
+    public int hashCode() {
+        return id != null ? id.hashCode() : System.identityHashCode(this);
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        }
+        if (!(object instanceof Venta other)) {
+            return false;
+        }
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public String toString() {
+        return "Venta[id=" + id + ", tenantId=" + getTenantId() + ", total=" + total + "]";
     }
 }
 

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { environment } from '../../environments/environment';
 import { Producto } from '../modelo/productos';
+import { Alert } from '../Service/alert';
 import { AUTH_SESSION_KEY } from '../Service/auth.service';
 import { VentasComponent } from './ventas.component';
 
@@ -12,6 +13,7 @@ describe('VentasComponent', () => {
   let component: VentasComponent;
   let fixture: ComponentFixture<VentasComponent>;
   let httpMock: HttpTestingController;
+  let alertService: Alert;
 
   const producto = (id: number, nombre: string, cantidad: number, precio: number): Producto => ({
     idProducto: id,
@@ -41,6 +43,7 @@ describe('VentasComponent', () => {
     fixture = TestBed.createComponent(VentasComponent);
     component = fixture.componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
+    alertService = TestBed.inject(Alert);
     fixture.detectChanges();
   });
 
@@ -72,7 +75,8 @@ describe('VentasComponent', () => {
     component.agregarProductoIndividual(component.productos()[0]);
 
     expect(component.productosVenta().length).toBe(0);
-    expect(component.mensajeAlerta()).toContain('Stock insuficiente');
+    expect(alertService.alertas().at(-1)?.mensaje).toContain('Stock insuficiente');
+    expect(alertService.alertas().at(-1)?.tipo).toBe('warning');
   });
 
   it('registra la venta con el usuario de la sesión y refresca datos', () => {

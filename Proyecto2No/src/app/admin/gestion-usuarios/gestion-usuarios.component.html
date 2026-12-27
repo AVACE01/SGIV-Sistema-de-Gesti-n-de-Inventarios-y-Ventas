@@ -22,15 +22,6 @@
     </button>
   </div>
 
-  <!-- Alerta dinámica de retroalimentación -->
-  <div aria-live="polite" aria-atomic="true">
-    @if (mensaje()) {
-      <div class="alert alert-{{ tipoMensaje() }} shadow-sm rounded-3 mb-4" role="alert">
-        {{ mensaje() }}
-      </div>
-    }
-  </div>
-
   <!-- Formulario Desplegable para Crear Usuario -->
   @if (mostrarFormularioCrear()) {
     <div id="formulario-crear-usuario" class="card border-0 shadow-sm rounded-4 mb-4 bg-light">

@@ -9,6 +9,8 @@ import com.examen.Proyecto2No.dto.SolicitarCodigoRequest;
 import com.examen.Proyecto2No.dto.UsuarioRequest;
 import com.examen.Proyecto2No.dto.UsuarioResponse;
 import com.examen.Proyecto2No.dto.ValidarCodigoRequest;
+import com.examen.Proyecto2No.entity.Usuario;
+import com.examen.Proyecto2No.repository.UsuarioRepository;
 import com.examen.Proyecto2No.security.JwtService;
 import com.examen.Proyecto2No.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -29,14 +31,24 @@ public class AuthController {
     private UsuarioService service;
 
     @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
     private JwtService jwtService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         Optional<LoginResponse> resultado = service.login(request.username(), request.password());
         if (resultado.isPresent()) {
-            LoginResponse respuesta = resultado.get()
-                    .conToken(jwtService.generarToken(resultado.get().username()));
+            LoginResponse loginData = resultado.get();
+            Optional<Usuario> usuarioOpt = usuarioRepository.findByUsernameAndDeletedAtIsNull(loginData.username());
+            if (usuarioOpt.isEmpty()
+                    || usuarioOpt.get().getTenant() == null
+                    || !usuarioOpt.get().getTenant().isOperativo()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new MensajeResponse("Tu cuenta o negocio no está activo."));
+            }
+            LoginResponse respuesta = loginData.conToken(jwtService.generarToken(usuarioOpt.get()));
             return ResponseEntity.ok(respuesta);
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -45,17 +57,16 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> registrar(@Valid @RequestBody UsuarioRequest request) {
-        // El registro público siempre crea cuentas con rol Empleado (3) y estado
-        // Activo: no se confía en idRol/estado enviados por el cliente (evita
-        // escalada de privilegios a Administrador). Un admin gestiona roles en
-        // /usuarios.
+        // ADR-0014: el registro público crea un nuevo negocio y su usuario
+        // Administrador (rol 1) activo en la misma transacción, ignorando
+        // cualquier idRol/estado enviado por el cliente.
         UsuarioRequest solicitudSegura = new UsuarioRequest(
                 request.username(),
                 request.password(),
                 request.nombre(),
                 request.correo(),
                 request.telefono(),
-                3,
+                1,
                 "Activo");
         UsuarioResponse creado = service.registrar(solicitudSegura);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);

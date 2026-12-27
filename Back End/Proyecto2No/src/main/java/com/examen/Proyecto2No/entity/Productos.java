@@ -7,6 +7,7 @@ package com.examen.Proyecto2No.entity;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,7 +16,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.NamedQueries;
 import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
-import java.io.Serializable;
 
 /**
  *
@@ -28,7 +28,7 @@ import java.io.Serializable;
     @NamedQuery(name = "Productos.findByIdProducto", query = "SELECT p FROM Productos p WHERE p.idProducto = :idProducto"),
     @NamedQuery(name = "Productos.findByNombre", query = "SELECT p FROM Productos p WHERE p.nombre = :nombre"),
     @NamedQuery(name = "Productos.findByCantidad", query = "SELECT p FROM Productos p WHERE p.cantidad = :cantidad")})
-public class Productos implements Serializable {
+public class Productos extends AuditableEntity {
 
     private static final long serialVersionUID = 1L;
     @Id
@@ -46,6 +46,10 @@ public class Productos implements Serializable {
     @JoinColumn(name = "id_tipo", referencedColumnName = "id_tipo",nullable = false)
     @ManyToOne
     private Tipos idTipo;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tenant_id", referencedColumnName = "id", nullable = false, updatable = false)
+    private Negocio tenant;
 
     public Productos() {
     }
@@ -99,6 +103,18 @@ public class Productos implements Serializable {
         this.idTipo = idTipo;
     }
 
+    public Negocio getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(Negocio tenant) {
+        this.tenant = tenant;
+    }
+
+    public Integer getTenantId() {
+        return tenant != null ? tenant.getId() : null;
+    }
+
     @Override
     public int hashCode() {
         int hash = 0;
@@ -121,7 +137,7 @@ public class Productos implements Serializable {
 
     @Override
     public String toString() {
-        return "com.examen.Proyecto2No.entity.Productos[ idProducto=" + idProducto + " ]";
+        return "Productos[idProducto=" + idProducto + ", nombre=" + nombre + ", tenantId=" + getTenantId() + "]";
     }
     
 }

@@ -3,17 +3,17 @@ package com.examen.Proyecto2No.entity;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.io.Serializable;
 
 @Entity
 @Table(name = "usuarios")
-public class Usuario implements Serializable {
+public class Usuario extends AuditableEntity {
 
     private static final long serialVersionUID = 1L;
 
@@ -49,6 +49,10 @@ public class Usuario implements Serializable {
 
     @Column(name = "requiere_cambio_password", nullable = false)
     private Boolean requiereCambioPassword = false;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tenant_id", referencedColumnName = "id", nullable = false, updatable = false)
+    private Negocio tenant;
 
     public Usuario() {
     }
@@ -134,5 +138,38 @@ public class Usuario implements Serializable {
 
     public void setRequiereCambioPassword(Boolean requiereCambioPassword) {
         this.requiereCambioPassword = requiereCambioPassword;
+    }
+
+    public Negocio getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(Negocio tenant) {
+        this.tenant = tenant;
+    }
+
+    public Integer getTenantId() {
+        return tenant != null ? tenant.getId() : null;
+    }
+
+    @Override
+    public int hashCode() {
+        return idUsuario != null ? idUsuario.hashCode() : System.identityHashCode(this);
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        }
+        if (!(object instanceof Usuario other)) {
+            return false;
+        }
+        return idUsuario != null && idUsuario.equals(other.idUsuario);
+    }
+
+    @Override
+    public String toString() {
+        return "Usuario[idUsuario=" + idUsuario + ", username=" + username + ", tenantId=" + getTenantId() + "]";
     }
 }

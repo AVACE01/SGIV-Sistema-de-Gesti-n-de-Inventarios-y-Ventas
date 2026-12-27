@@ -1,6 +1,7 @@
 package com.examen.Proyecto2No.security;
 
 import com.examen.Proyecto2No.dto.MensajeResponse;
+import com.examen.Proyecto2No.entity.Negocio;
 import com.examen.Proyecto2No.entity.Rol;
 import com.examen.Proyecto2No.entity.Usuario;
 import com.examen.Proyecto2No.repository.UsuarioRepository;
@@ -21,9 +22,9 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * Autorización por permisos Rol–Permiso declarados con {@link RequierePermiso}.
- * La identidad proviene del {@code SecurityContext} ya validado por el filtro
- * JWT ({@link JwtAuthenticationFilter}); nunca de una cabecera enviada por el
- * cliente (ADR-0008).
+ * La identidad y el tenant provienen del {@code SecurityContext} ya validado
+ * por el filtro JWT ({@link JwtAuthenticationFilter}); nunca de una cabecera
+ * enviada por el cliente (ADR-0008, ADR-0014, ADR-0015).
  */
 @Component
 public class PermisoInterceptor implements HandlerInterceptor {
@@ -62,17 +63,37 @@ public class PermisoInterceptor implements HandlerInterceptor {
                     "Debes iniciar sesión para realizar esta acción.");
         }
 
-        String username = authentication.getName();
-        Optional<Usuario> usuarioOpt = usuarioRepository.findByUsername(username);
+        Optional<Usuario> usuarioOpt;
+        Integer tenantEsperado = null;
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof UsuarioAutenticado autenticado) {
+            tenantEsperado = autenticado.tenantId();
+            usuarioOpt = usuarioRepository.findByIdUsuarioAndTenant_Id(
+                    autenticado.id(), autenticado.tenantId());
+        } else {
+            usuarioOpt = usuarioRepository.findByUsername(authentication.getName());
+        }
+
         if (usuarioOpt.isEmpty()) {
             return denegar(response, HttpStatus.UNAUTHORIZED,
                     "La sesión no es válida. Inicia sesión nuevamente.");
         }
 
         Usuario usuario = usuarioOpt.get();
-        if (!"Activo".equalsIgnoreCase(usuario.getEstado())) {
+        if (usuario.isEliminado() || !"Activo".equalsIgnoreCase(usuario.getEstado())) {
             return denegar(response, HttpStatus.FORBIDDEN,
                     "Tu cuenta no está activa. Contacta al administrador.");
+        }
+
+        Negocio negocio = usuario.getTenant();
+        if (negocio != null && !negocio.isOperativo()) {
+            return denegar(response, HttpStatus.FORBIDDEN,
+                    "El negocio no está activo. Contacta al administrador.");
+        }
+
+        if (tenantEsperado != null && !tenantEsperado.equals(usuario.getTenantId())) {
+            return denegar(response, HttpStatus.UNAUTHORIZED,
+                    "La sesión no coincide con el negocio asignado.");
         }
 
         Rol rol = usuario.getRol();

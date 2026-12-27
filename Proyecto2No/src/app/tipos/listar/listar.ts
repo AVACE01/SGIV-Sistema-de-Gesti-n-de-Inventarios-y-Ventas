@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { Tipos } from '../../modelo/tipos';
 import { ServiceTipos } from '../../Service/service-tipos';
 import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.component';
+import { Alert } from '../../Service/alert';
 
 @Component({
   selector: 'app-listar',
@@ -23,6 +24,7 @@ import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.
 export class Listartipos implements OnInit {
   private readonly service = inject(ServiceTipos);
   private readonly router = inject(Router);
+  private readonly alertService = inject(Alert);
 
   readonly Tipos2 = signal<Tipos[]>([]);
   readonly filtroTexto = signal('');
@@ -79,16 +81,18 @@ export class Listartipos implements OnInit {
 
     this.service.deleteTipos(tipo).subscribe({
       next: () => {
+        const nombre = tipo.nombreTipo;
         this.mostrarModalEliminar.set(false);
         this.tipoAEliminar.set(null);
+        this.alertService.success(`Tipo de producto "${nombre}" eliminado con éxito.`);
         this.ListarTipos();
       },
       error: (err) => {
-        this.errorCarga.set(
-          err?.mensajeUsuario || 'No se pudo eliminar el tipo de producto. Intenta nuevamente.',
-        );
         this.mostrarModalEliminar.set(false);
         this.tipoAEliminar.set(null);
+        this.alertService.error(
+          err?.mensajeUsuario || 'No se pudo eliminar el tipo de producto. Intenta nuevamente.',
+        );
       },
     });
   }

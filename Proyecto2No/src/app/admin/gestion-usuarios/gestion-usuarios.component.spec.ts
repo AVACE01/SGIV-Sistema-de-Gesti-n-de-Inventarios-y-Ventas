@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { Alert } from '../../Service/alert';
 import { environment } from '../../../environments/environment';
 import { GestionUsuariosComponent } from './gestion-usuarios.component';
 
@@ -9,6 +10,7 @@ describe('GestionUsuariosComponent', () => {
   let component: GestionUsuariosComponent;
   let fixture: ComponentFixture<GestionUsuariosComponent>;
   let httpMock: HttpTestingController;
+  let alertService: Alert;
   const base = `${environment.apiBaseUrl}/usuarios`;
 
   const flushInicial = () => {
@@ -39,6 +41,7 @@ describe('GestionUsuariosComponent', () => {
     fixture = TestBed.createComponent(GestionUsuariosComponent);
     component = fixture.componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
+    alertService = TestBed.inject(Alert);
     fixture.detectChanges();
   });
 
@@ -61,7 +64,7 @@ describe('GestionUsuariosComponent', () => {
   it('valida campos obligatorios antes de crear un usuario', () => {
     flushInicial();
     component.guardarUsuario();
-    expect(component.mensaje()).toContain('completa los campos obligatorios');
+    expect(alertService.alertas().at(-1)?.mensaje).toContain('completa los campos obligatorios');
     httpMock.expectNone(base);
   });
 
@@ -80,7 +83,8 @@ describe('GestionUsuariosComponent', () => {
 
     httpMock.expectOne(base).flush([]);
     fixture.detectChanges();
-    expect(component.mensaje()).toContain('registrado exitosamente');
+    expect(alertService.alertas().at(-1)?.mensaje).toContain('registrado exitosamente');
+    expect(alertService.alertas().at(-1)?.tipo).toBe('success');
   });
 
   it('cambia el estado del usuario', () => {

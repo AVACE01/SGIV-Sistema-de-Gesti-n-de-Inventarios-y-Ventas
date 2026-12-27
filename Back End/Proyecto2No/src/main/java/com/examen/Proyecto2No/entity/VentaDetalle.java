@@ -31,6 +31,9 @@ public class VentaDetalle implements Serializable {
     @JoinColumn(name = "id_producto", referencedColumnName = "id_producto", nullable = false)
     private Productos producto;
 
+    @Column(name = "nombre_producto", length = 100)
+    private String nombreProducto;
+
     @Column(name = "precio", nullable = false)
     private Double precio;
 
@@ -82,6 +85,35 @@ public class VentaDetalle implements Serializable {
 
     public void setCantidad(Integer cantidad) {
         this.cantidad = cantidad;
+    }
+
+    public String getNombreProducto() {
+        return nombreProducto;
+    }
+
+    public void setNombreProducto(String nombreProducto) {
+        this.nombreProducto = nombreProducto;
+    }
+
+    @Override
+    public int hashCode() {
+        return id != null ? id.hashCode() : System.identityHashCode(this);
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        }
+        if (!(object instanceof VentaDetalle other)) {
+            return false;
+        }
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public String toString() {
+        return "VentaDetalle[id=" + id + ", nombreProducto=" + nombreProducto + ", cantidad=" + cantidad + "]";
     }
 }
 

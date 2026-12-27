@@ -32,12 +32,12 @@ describe('ConfirmModalComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Eliminar producto');
 
     const botones = fixture.nativeElement.querySelectorAll(
-      'button',
+      '.modal-card__actions button',
     ) as NodeListOf<HTMLButtonElement>;
-    botones[1].click();
-    expect(confirmar).toHaveBeenCalled();
     botones[0].click();
     expect(cancelar).toHaveBeenCalled();
+    botones[1].click();
+    expect(confirmar).toHaveBeenCalled();
   });
 
   it('emite cancelar al pulsar Escape', () => {

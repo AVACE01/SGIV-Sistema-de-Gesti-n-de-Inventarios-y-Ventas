@@ -15,6 +15,7 @@ import { mensajeDeError } from '../interceptors/error.interceptor';
 import { AuthService } from '../Service/auth.service';
 import { Service } from '../Service/service';
 import { ServiceVentasService } from '../Service/service-ventas.service';
+import { Alert } from '../Service/alert';
 
 @Component({
   selector: 'app-ventas',
@@ -28,6 +29,7 @@ export class VentasComponent implements OnInit, OnDestroy {
   private readonly serviceProductos = inject(Service);
   private readonly serviceVentas = inject(ServiceVentasService);
   private readonly authService = inject(AuthService);
+  private readonly alertService = inject(Alert);
 
   // 1. Catálogo de productos disponibles
   readonly productos = signal<Producto[]>([]);
@@ -53,8 +55,6 @@ export class VentasComponent implements OnInit, OnDestroy {
   readonly filtroHistorial = signal('');
 
   // Estados UI
-  readonly mensajeAlerta = signal('');
-  readonly tipoAlerta = signal<'success' | 'danger' | 'warning'>('success');
   readonly guardando = signal(false);
 
   // Filtro de productos en tiempo real por buscador
@@ -280,10 +280,12 @@ export class VentasComponent implements OnInit, OnDestroy {
   }
 
   mostrarAlerta(texto: string, tipo: 'success' | 'danger' | 'warning'): void {
-    this.mensajeAlerta.set(texto);
-    this.tipoAlerta.set(tipo);
-    setTimeout(() => {
-      this.mensajeAlerta.set('');
-    }, 4500);
+    if (tipo === 'success') {
+      this.alertService.success(texto);
+    } else if (tipo === 'danger') {
+      this.alertService.error(texto);
+    } else {
+      this.alertService.warning(texto);
+    }
   }
 }

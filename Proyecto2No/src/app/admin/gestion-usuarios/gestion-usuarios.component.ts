@@ -12,6 +12,7 @@ import { Rol } from '../../modelo/rol';
 import { Usuario } from '../../modelo/usuario';
 import { mensajeDeError } from '../../interceptors/error.interceptor';
 import { ServiceUsuariosService } from '../../Service/service-usuarios.service';
+import { Alert } from '../../Service/alert';
 
 interface NuevoUsuario {
   username: string;
@@ -43,14 +44,13 @@ const NUEVO_USUARIO_INICIAL: NuevoUsuario = {
 })
 export class GestionUsuariosComponent implements OnInit {
   private readonly usuarioService = inject(ServiceUsuariosService);
+  private readonly alertService = inject(Alert);
 
   readonly usuarios = signal<Usuario[]>([]);
   readonly roles = signal<Rol[]>([]);
   readonly cargando = signal(false);
   readonly errorCarga = signal('');
   readonly guardando = signal(false);
-  readonly mensaje = signal('');
-  readonly tipoMensaje = signal<'success' | 'danger' | 'warning' | 'info'>('success');
   readonly filtroTexto = signal('');
 
   // Modal / Formulario de Creación
@@ -247,10 +247,14 @@ export class GestionUsuariosComponent implements OnInit {
   }
 
   mostrarAlerta(texto: string, tipo: 'success' | 'danger' | 'warning' | 'info'): void {
-    this.mensaje.set(texto);
-    this.tipoMensaje.set(tipo);
-    setTimeout(() => {
-      this.mensaje.set('');
-    }, 4000);
+    if (tipo === 'success') {
+      this.alertService.success(texto);
+    } else if (tipo === 'danger') {
+      this.alertService.error(texto);
+    } else if (tipo === 'warning') {
+      this.alertService.warning(texto);
+    } else {
+      this.alertService.info(texto);
+    }
   }
 }

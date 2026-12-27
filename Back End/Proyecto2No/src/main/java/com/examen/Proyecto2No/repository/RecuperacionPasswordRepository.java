@@ -10,4 +10,7 @@ import org.springframework.stereotype.Repository;
 public interface RecuperacionPasswordRepository extends JpaRepository<RecuperacionPassword, Integer> {
 
     Optional<RecuperacionPassword> findTopByUsuarioAndUsadoFalseOrderByFechaExpiracionDesc(Usuario usuario);
+
+    Optional<RecuperacionPassword> findTopByUsuario_IdUsuarioAndUsuario_Tenant_IdAndUsadoFalseOrderByFechaExpiracionDesc(
+            Integer idUsuario, Integer tenantId);
 }

@@ -12,6 +12,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { Producto } from '../../modelo/productos';
 import { Service } from '../../Service/service';
 import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.component';
+import { Alert } from '../../Service/alert';
 
 @Component({
   selector: 'app-listar',
@@ -24,6 +25,7 @@ import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.
 export class Listar implements OnInit {
   private readonly service = inject(Service);
   private readonly router = inject(Router);
+  private readonly alertService = inject(Alert);
 
   readonly Productos2 = signal<Producto[]>([]);
   readonly filtroTexto = signal('');
@@ -88,16 +90,18 @@ export class Listar implements OnInit {
 
     this.service.deleteProducto(producto).subscribe({
       next: () => {
+        const nombre = producto.nombre;
         this.mostrarModalEliminar.set(false);
         this.productoAEliminar.set(null);
+        this.alertService.success(`Producto "${nombre}" eliminado con éxito.`);
         this.cargarTiposProductos();
       },
       error: (err) => {
-        this.errorCarga.set(
-          err?.mensajeUsuario || 'No se pudo eliminar el producto. Intenta nuevamente.',
-        );
         this.mostrarModalEliminar.set(false);
         this.productoAEliminar.set(null);
+        this.alertService.error(
+          err?.mensajeUsuario || 'No se pudo eliminar el producto. Intenta nuevamente.',
+        );
       },
     });
   }

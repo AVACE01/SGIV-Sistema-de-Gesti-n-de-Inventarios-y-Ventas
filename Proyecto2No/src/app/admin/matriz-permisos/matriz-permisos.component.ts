@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Rol } from '../../modelo/rol';
 import { ServiceUsuariosService } from '../../Service/service-usuarios.service';
+import { Alert } from '../../Service/alert';
 
 export interface CatalogoPermiso {
   clave: string;
@@ -18,6 +19,7 @@ export interface CatalogoPermiso {
 })
 export class MatrizPermisosComponent implements OnInit {
   private readonly usuariosService = inject(ServiceUsuariosService);
+  private readonly alertService = inject(Alert);
 
   readonly roles = signal<Rol[]>([]);
   readonly cargando = signal(false);
@@ -92,7 +94,9 @@ export class MatrizPermisosComponent implements OnInit {
       },
       error: () => {
         this.roles.set([]);
-        this.errorCarga.set('No se pudieron cargar los roles y permisos desde el servidor.');
+        const mensaje = 'No se pudieron cargar los roles y permisos desde el servidor.';
+        this.errorCarga.set(mensaje);
+        this.alertService.error(mensaje);
         this.cargando.set(false);
       },
     });

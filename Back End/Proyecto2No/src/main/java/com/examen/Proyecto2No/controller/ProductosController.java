@@ -7,6 +7,7 @@ import com.examen.Proyecto2No.service.ProductosService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,19 +38,22 @@ public class ProductosController {
 
     @RequierePermiso("productos:ver")
     @GetMapping(path = {"/{id}"})
-    public ProductoResponse listarId(@PathVariable("id") int id) {
-        return service.listarId(id);
+    public ResponseEntity<ProductoResponse> listarId(@PathVariable("id") int id) {
+        ProductoResponse respuesta = service.listarId(id);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 
     @RequierePermiso("productos:editar")
     @PutMapping(path = {"/{id}"})
-    public ProductoResponse editar(@Valid @RequestBody ProductoRequest producto, @PathVariable("id") int id) {
-        return service.edit(id, producto);
+    public ResponseEntity<ProductoResponse> editar(@Valid @RequestBody ProductoRequest producto, @PathVariable("id") int id) {
+        ProductoResponse respuesta = service.edit(id, producto);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 
     @RequierePermiso("productos:eliminar")
     @DeleteMapping(path = {"/{id}"})
-    public ProductoResponse eliminar(@PathVariable("id") int id) {
-        return service.delete(id);
+    public ResponseEntity<ProductoResponse> eliminar(@PathVariable("id") int id) {
+        ProductoResponse respuesta = service.delete(id);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 }
