@@ -54,6 +54,21 @@
     </div>
   </div>
 
+  @if (errorCarga()) {
+    <div
+      class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2"
+      role="alert"
+    >
+      <span
+        ><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i
+        >{{ errorCarga() }}</span
+      >
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargarTiposProductos()">
+        Reintentar
+      </button>
+    </div>
+  }
+
   <!-- Tabla con scroll y encabezado fijo -->
   <div class="rounded-3 shadow-sm border overflow-hidden">
     <div class="tabla-scroll-fija">
@@ -68,7 +83,14 @@
           </tr>
         </thead>
         <tbody>
-          @if (Productos2().length === 0 && !filtroTexto()) {
+          @if (cargando()) {
+            <tr>
+              <td colspan="5" class="text-center py-4 text-primary">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                Cargando productos...
+              </td>
+            </tr>
+          } @else if (Productos2().length === 0 && !filtroTexto() && !errorCarga()) {
             <tr>
               <td colspan="5" class="text-center py-5 text-muted">
                 <i class="bi bi-box-seam fs-2 text-secondary opacity-50 d-block mb-2"></i>
@@ -96,7 +118,11 @@
                 </span>
               </td>
               <td class="px-3 fw-semibold text-success">
-                ${{ X.precio != null ? (X.precio | number: '1.2-2') : '0.00' }}
+                ${{
+                  X.precio !== null && X.precio !== undefined
+                    ? (X.precio | number: '1.2-2')
+                    : '0.00'
+                }}
               </td>
               <td class="px-3">
                 <span

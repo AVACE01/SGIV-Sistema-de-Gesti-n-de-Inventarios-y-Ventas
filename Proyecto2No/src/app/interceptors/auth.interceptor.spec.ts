@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { environment } from '../../environments/environment';
-import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../Service/auth.service';
+import { AUTH_SESSION_KEY } from '../Service/auth.service';
 import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
@@ -12,6 +12,9 @@ describe('authInterceptor', () => {
   let http: HttpClient;
   let httpMock: HttpTestingController;
   let router: Router;
+
+  const guardarSesion = (token: string) =>
+    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ username: 'ana', token }));
 
   beforeEach(() => {
     sessionStorage.clear();
@@ -32,8 +35,8 @@ describe('authInterceptor', () => {
     sessionStorage.clear();
   });
 
-  it('adjunta Authorization Bearer con el token de sessionStorage', () => {
-    sessionStorage.setItem(AUTH_TOKEN_KEY, 'jwt-de-prueba');
+  it('adjunta Authorization Bearer con el token de la sesión guardada', () => {
+    guardarSesion('jwt-de-prueba');
 
     http.get(apiUrl).subscribe();
     const req = httpMock.expectOne(apiUrl);
@@ -51,7 +54,7 @@ describe('authInterceptor', () => {
   });
 
   it('no envía el token a URLs externas al backend', () => {
-    sessionStorage.setItem(AUTH_TOKEN_KEY, 'jwt-de-prueba');
+    guardarSesion('jwt-de-prueba');
 
     const externa = 'https://otro.example.com/datos';
     http.get(externa).subscribe();
@@ -62,16 +65,14 @@ describe('authInterceptor', () => {
   });
 
   it('ante un 401 limpia la sesión y navega a /login', () => {
-    sessionStorage.setItem(AUTH_TOKEN_KEY, 'jwt-de-prueba');
-    sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify({ username: 'ana' }));
+    guardarSesion('jwt-de-prueba');
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     http.get(apiUrl).subscribe({ error: () => undefined });
     const req = httpMock.expectOne(apiUrl);
     req.flush({ mensaje: 'No autorizado' }, { status: 401, statusText: 'Unauthorized' });
 
-    expect(sessionStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
-    expect(sessionStorage.getItem(AUTH_USER_KEY)).toBeNull();
+    expect(sessionStorage.getItem(AUTH_SESSION_KEY)).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 

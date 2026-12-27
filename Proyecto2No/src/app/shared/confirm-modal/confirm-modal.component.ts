@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  effect,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 @Component({
   selector: 'app-confirm-modal',
@@ -7,15 +16,21 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     @if (mostrar()) {
       <div class="modal-backdrop-custom d-flex align-items-center justify-content-center">
         <div
+          #dialogo
           class="modal-dialog-custom bg-white rounded-4 shadow-lg overflow-hidden animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-modal-titulo"
+          aria-describedby="confirm-modal-mensaje"
+          tabindex="-1"
         >
           <!-- Encabezado con icono de advertencia -->
           <div class="p-4 text-center border-bottom bg-light">
-            <div class="mb-2 text-warning display-5">
+            <div class="mb-2 text-warning display-5" aria-hidden="true">
               <i class="bi bi-exclamation-triangle-fill"></i>
             </div>
-            <h5 class="fw-bold mb-1 text-dark">{{ titulo() }}</h5>
-            <p class="text-muted small mb-0">{{ mensaje() }}</p>
+            <h5 id="confirm-modal-titulo" class="fw-bold mb-1 text-dark">{{ titulo() }}</h5>
+            <p id="confirm-modal-mensaje" class="text-muted small mb-0">{{ mensaje() }}</p>
           </div>
 
           <!-- Botones de Acción (Aceptar / Cancelar) -->
@@ -79,6 +94,28 @@ export class ConfirmModalComponent {
 
   readonly confirmar = output<void>();
   readonly cancelar = output<void>();
+
+  private readonly dialogo = viewChild<ElementRef<HTMLElement>>('dialogo');
+
+  constructor() {
+    // Al abrir el diálogo se mueve el foco dentro del modal para que los
+    // lectores de pantalla y el teclado operen sobre él.
+    effect(() => {
+      if (this.mostrar()) {
+        setTimeout(() => {
+          const boton = this.dialogo()?.nativeElement.querySelector<HTMLElement>('button');
+          boton?.focus();
+        });
+      }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.mostrar()) {
+      this.onCancelar();
+    }
+  }
 
   onAceptar(): void {
     this.confirmar.emit();

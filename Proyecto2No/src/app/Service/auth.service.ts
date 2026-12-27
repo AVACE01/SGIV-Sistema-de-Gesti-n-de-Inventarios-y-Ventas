@@ -6,8 +6,29 @@ import { environment } from '../../environments/environment';
 import { Usuario } from '../modelo/usuario';
 import { Alert } from './alert';
 
-export const AUTH_TOKEN_KEY = 'auth_token';
-export const AUTH_USER_KEY = 'usuario_actual';
+/** Clave única de sesión en sessionStorage (token JWT + usuario). */
+export const AUTH_SESSION_KEY = 'auth_session';
+
+export function leerSesionGuardada(): Usuario | null {
+  const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+  if (!raw) {
+    return null;
+  }
+  try {
+    const sesion = JSON.parse(raw) as Usuario;
+    return sesion && typeof sesion === 'object' ? sesion : null;
+  } catch {
+    return null;
+  }
+}
+
+export function leerTokenGuardado(): string | null {
+  return leerSesionGuardada()?.token ?? null;
+}
+
+export function limpiarSesionGuardada(): void {
+  sessionStorage.removeItem(AUTH_SESSION_KEY);
+}
 
 @Injectable({
   providedIn: 'root',
@@ -64,32 +85,20 @@ export class AuthService {
     });
   }
 
-  // Manejo de Sesión: token + usuario en sessionStorage (se limpia al cerrar pestaña).
+  // Manejo de sesión: token + usuario en una sola clave de sessionStorage.
   guardarSesion(usuario: Usuario): void {
-    if (usuario.token) {
-      sessionStorage.setItem(AUTH_TOKEN_KEY, usuario.token);
-    }
     const sesion: Usuario = { ...usuario };
-    delete sesion.token;
     delete sesion.password;
-    sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(sesion));
+    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sesion));
     this.iniciarMonitoreoInactividad();
   }
 
   obtenerToken(): string | null {
-    return sessionStorage.getItem(AUTH_TOKEN_KEY);
+    return leerTokenGuardado();
   }
 
   obtenerSesion(): Usuario | null {
-    const sesion = sessionStorage.getItem(AUTH_USER_KEY);
-    if (!sesion) {
-      return null;
-    }
-    try {
-      return JSON.parse(sesion) as Usuario;
-    } catch {
-      return null;
-    }
+    return leerSesionGuardada();
   }
 
   isAutenticado(): boolean {
@@ -126,8 +135,7 @@ export class AuthService {
 
   cerrarSesion(mensajeAlerta?: string): void {
     this.detenerMonitoreoInactividad();
-    sessionStorage.removeItem(AUTH_TOKEN_KEY);
-    sessionStorage.removeItem(AUTH_USER_KEY);
+    limpiarSesionGuardada();
 
     if (mensajeAlerta) {
       this.alertService.warning(mensajeAlerta);
@@ -144,7 +152,7 @@ export class AuthService {
       // Ejecutamos fuera de Angular para evitar ciclos innecesarios de Change Detection
       this.ngZone.runOutsideAngular(() => {
         this.eventosActividad.forEach((evento) => {
-          window.addEventListener(evento, this.onActividad);
+          window.addEventListener(evento, this.onActividad, { passive: true });
         });
       });
 

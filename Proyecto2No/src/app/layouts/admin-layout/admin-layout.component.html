@@ -2,6 +2,7 @@
   <!-- ================= HEADER / NAVBAR ================= -->
   <nav class="app-navbar navbar navbar-expand-lg sticky-top">
     <div class="container">
+      <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
       <!-- Logo / Nombre -->
       <a
         class="navbar-brand app-brand d-flex align-items-center gap-2"
@@ -117,7 +118,12 @@
               </div>
             </div>
 
-            <button class="btn app-logout" type="button" (click)="CerrarSesion()">
+            <button
+              type="button"
+              class="btn app-logout"
+              (click)="CerrarSesion()"
+              aria-label="Cerrar sesión"
+            >
               <i class="bi bi-box-arrow-right"></i>
               <span class="d-none d-sm-inline">Cerrar Sesión</span>
             </button>
@@ -128,7 +134,7 @@
   </nav>
 
   <!-- ================= CONTENIDO ================= -->
-  <main class="app-main flex-grow-1">
+  <main id="contenido-principal" class="app-main flex-grow-1" tabindex="-1">
     <div class="container py-4 py-lg-5">
       <router-outlet></router-outlet>
     </div>

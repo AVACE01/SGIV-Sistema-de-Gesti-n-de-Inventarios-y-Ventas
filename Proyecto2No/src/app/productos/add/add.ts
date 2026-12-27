@@ -6,6 +6,7 @@ import { Tipos } from '../../modelo/tipos';
 import { Service } from '../../Service/service';
 import { ServiceTipos } from '../../Service/service-tipos';
 import { Alert } from '../../Service/alert';
+import { mensajeDeError } from '../../interceptors/error.interceptor';
 
 @Component({
   selector: 'app-add',
@@ -30,10 +31,18 @@ export class Add implements OnInit {
   });
 
   readonly tipos = signal<Tipos[]>([]);
+  readonly guardando = signal(false);
+  readonly errorCarga = signal('');
 
   ngOnInit(): void {
-    this.serviceTipos.getTipos().subscribe((data) => {
-      this.tipos.set(data);
+    this.serviceTipos.getTipos().subscribe({
+      next: (data) => {
+        this.tipos.set(data);
+        this.errorCarga.set('');
+      },
+      error: (err) => {
+        this.errorCarga.set(mensajeDeError(err, 'No se pudieron cargar los tipos de producto.'));
+      },
     });
   }
 
@@ -54,6 +63,9 @@ export class Add implements OnInit {
   }
 
   Guardar(): void {
+    if (this.guardando()) {
+      return;
+    }
     const producto: Producto = {
       ...this.producto(),
       nombre: (this.producto().nombre || '').trim(),
@@ -74,14 +86,16 @@ export class Add implements OnInit {
       this.alertService.warning('El nombre del producto no puede superar los 40 caracteres');
       return;
     }
+    this.guardando.set(true);
     this.service.createProducto(producto).subscribe({
       next: () => {
+        this.guardando.set(false);
         this.alertService.success('Se agregó con éxito');
         this.Listar();
       },
       error: (err) => {
-        console.error('Error al guardar:', err);
-        this.alertService.error('No se pudo guardar el producto');
+        this.guardando.set(false);
+        this.alertService.error(mensajeDeError(err, 'No se pudo guardar el producto'));
       },
     });
   }

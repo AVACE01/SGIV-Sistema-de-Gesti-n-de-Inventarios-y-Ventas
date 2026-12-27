@@ -36,26 +36,30 @@
 
       <div class="card-body p-4 p-md-5 bg-white">
         <!-- Alertas -->
-        @if (errorMensaje()) {
-          <div
-            class="alert alert-danger d-flex align-items-center mb-4 shadow-sm rounded-3"
-            role="alert"
-          >
-            <div>{{ errorMensaje() }}</div>
-          </div>
-        }
-        @if (exitoMensaje()) {
-          <div
-            class="alert alert-success d-flex align-items-center mb-4 shadow-sm rounded-3"
-            role="alert"
-          >
-            <div>{{ exitoMensaje() }}</div>
-          </div>
-        }
+        <div aria-live="polite" aria-atomic="true">
+          @if (errorMensaje()) {
+            <div
+              class="alert alert-danger d-flex align-items-center mb-4 shadow-sm rounded-3"
+              role="alert"
+            >
+              <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+              <div>{{ errorMensaje() }}</div>
+            </div>
+          }
+          @if (exitoMensaje()) {
+            <div
+              class="alert alert-success d-flex align-items-center mb-4 shadow-sm rounded-3"
+              role="status"
+            >
+              <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
+              <div>{{ exitoMensaje() }}</div>
+            </div>
+          }
+        </div>
 
         <!-- 1. FORMULARIO DE INICIO DE SESIÓN -->
         @if (modo() === 'login') {
-          <form (ngSubmit)="onLogin()">
+          <form (ngSubmit)="onLogin()" novalidate>
             <div class="mb-3">
               <label for="username" class="form-label fw-semibold text-secondary"
                 >Nombre de Usuario</label
@@ -68,6 +72,7 @@
                 [ngModel]="username()"
                 (ngModelChange)="username.set($event)"
                 placeholder="Ej. admin"
+                autocomplete="username"
                 required
               />
             </div>
@@ -84,6 +89,7 @@
                 [ngModel]="password()"
                 (ngModelChange)="password.set($event)"
                 placeholder="••••••••"
+                autocomplete="current-password"
                 required
               />
             </div>
@@ -106,13 +112,13 @@
             </div>
 
             <div class="text-center mt-3">
-              <a
-                href="javascript:void(0)"
-                class="small text-primary text-decoration-none fw-semibold"
+              <button
+                type="button"
+                class="btn btn-link btn-sm text-primary text-decoration-none fw-semibold p-0"
                 (click)="cambiarModo('recuperar')"
               >
                 ¿Olvidaste tu contraseña?
-              </a>
+              </button>
             </div>
           </form>
         }
@@ -122,7 +128,6 @@
           @if (!codigoValidado()) {
             <!-- VISTA 1: Validación de Identidad y Código -->
             <div>
-              <!-- Indicador visual de paso -->
               <div class="d-flex align-items-center justify-content-between mb-4">
                 <span class="badge bg-primary px-3 py-2 rounded-pill"
                   >Paso 1: Validar Identidad</span
@@ -130,7 +135,6 @@
                 <small class="text-muted">Paso 1 de 2</small>
               </div>
 
-              <!-- BLOQUE 1.1: Solicitud de Código -->
               @if (!codigoEnviado()) {
                 <div>
                   <div class="mb-3">
@@ -146,6 +150,7 @@
                       (ngModelChange)="contacto.set($event)"
                       [disabled]="loading()"
                       placeholder="ejemplo@correo.com o 5512345678"
+                      autocomplete="email"
                       required
                     />
                     <div class="form-text">
@@ -175,16 +180,15 @@
                       (click)="cambiarModo('login')"
                       [disabled]="loading()"
                     >
-                      <i class="bi bi-arrow-left me-1"></i> Volver al login
+                      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Volver al login
                     </button>
                   </div>
                 </div>
               }
 
-              <!-- BLOQUE 1.2: Ingreso y Validación de Código -->
               @if (codigoEnviado()) {
                 <div class="mt-2">
-                  <div class="alert alert-info py-2 px-3 small rounded-3 mb-3">
+                  <div class="alert alert-info py-2 px-3 small rounded-3 mb-3" role="status">
                     Hemos enviado un código a: <strong>{{ contacto() }}</strong>
                   </div>
 
@@ -200,6 +204,8 @@
                       [ngModel]="codigo()"
                       (ngModelChange)="codigo.set($event)"
                       maxlength="6"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
                       placeholder="000000"
                       [disabled]="loading()"
                       required
@@ -237,7 +243,7 @@
                       (click)="cambiarModo('login')"
                       [disabled]="loading()"
                     >
-                      <i class="bi bi-arrow-left me-1"></i> Cancelar y volver
+                      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Cancelar y volver
                     </button>
                   </div>
                 </div>
@@ -246,7 +252,6 @@
           } @else {
             <!-- VISTA 2: Restablecer Contraseña -->
             <div>
-              <!-- Indicador visual de paso -->
               <div class="d-flex align-items-center justify-content-between mb-4">
                 <span class="badge bg-success px-3 py-2 rounded-pill"
                   >Paso 2: Nueva Contraseña</span
@@ -254,7 +259,7 @@
                 <small class="text-muted">Paso 2 de 2</small>
               </div>
 
-              <form (ngSubmit)="onRestablecerPassword()">
+              <form (ngSubmit)="onRestablecerPassword()" novalidate>
                 <div class="mb-3">
                   <label for="nuevaPassword" class="form-label fw-semibold text-secondary"
                     >Nueva Contraseña</label
@@ -267,8 +272,13 @@
                     [ngModel]="nuevaPassword()"
                     (ngModelChange)="nuevaPassword.set($event)"
                     placeholder="Ingresa tu nueva contraseña"
+                    autocomplete="new-password"
+                    aria-describedby="password-policy-hint"
                     required
                   />
+                  <div id="password-policy-hint" class="form-text">
+                    Mínimo 8 caracteres, con al menos una mayúscula, una minúscula y un número.
+                  </div>
                 </div>
 
                 <div class="mb-4">
@@ -283,6 +293,7 @@
                     [ngModel]="confirmarPassword()"
                     (ngModelChange)="confirmarPassword.set($event)"
                     placeholder="Vuelve a ingresar la contraseña"
+                    autocomplete="new-password"
                     required
                   />
                 </div>
@@ -308,7 +319,7 @@
                     (click)="cambiarModo('login')"
                     [disabled]="loading()"
                   >
-                    <i class="bi bi-arrow-left me-1"></i> Cancelar y volver
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Cancelar y volver
                   </button>
                 </div>
               </form>

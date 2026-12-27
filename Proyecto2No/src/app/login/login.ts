@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Usuario } from '../modelo/usuario';
+import { mensajeDeError } from '../interceptors/error.interceptor';
 import { AuthService } from '../Service/auth.service';
 
 type ModoAuth = 'login' | 'registro' | 'recuperar';
@@ -95,7 +96,7 @@ export class LoginComponent {
       error: (err) => {
         this.loading.set(false);
         this.errorMensaje.set(
-          err.error?.mensaje || 'Error al iniciar sesión. Verifica tus credenciales.',
+          mensajeDeError(err, 'Error al iniciar sesión. Verifica tus credenciales.'),
         );
       },
     });
@@ -149,8 +150,10 @@ export class LoginComponent {
       error: (err) => {
         this.loading.set(false);
         this.errorMensaje.set(
-          err.error?.mensaje ||
+          mensajeDeError(
+            err,
             'Error al registrar usuario. Es posible que el nombre de usuario o correo ya existan.',
+          ),
         );
       },
     });
@@ -181,8 +184,10 @@ export class LoginComponent {
           this.errorMensaje.set('El correo/celular ingresado no está registrado');
         } else {
           this.errorMensaje.set(
-            err.error?.mensaje ||
+            mensajeDeError(
+              err,
               'Error al solicitar código. Verifica que el servidor backend esté encendido.',
+            ),
           );
         }
       },
@@ -211,7 +216,7 @@ export class LoginComponent {
       error: (err) => {
         this.loading.set(false);
         this.errorMensaje.set(
-          err.error?.mensaje || 'El código ingresado es incorrecto o ha expirado.',
+          mensajeDeError(err, 'El código ingresado es incorrecto o ha expirado.'),
         );
       },
     });
@@ -254,7 +259,7 @@ export class LoginComponent {
         error: (err) => {
           this.loading.set(false);
           this.errorMensaje.set(
-            err.error?.mensaje || 'No se pudo actualizar la contraseña. Intenta de nuevo.',
+            mensajeDeError(err, 'No se pudo actualizar la contraseña. Intenta de nuevo.'),
           );
         },
       });

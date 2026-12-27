@@ -4,52 +4,80 @@ import { adminGuard } from './guards/admin.guard';
 import { productosGuard } from './guards/productos.guard';
 import { tiposGuard } from './guards/tipos.guard';
 
-// Layouts
-import { AuthLayoutComponent } from './layouts/auth-layout/auth-layout.component';
-import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
-
-// Componentes
-import { LoginComponent } from './login/login';
-import { Listar } from './productos/listar/listar';
-import { Add } from './productos/add/add';
-import { Edit } from './productos/edit/edit';
-import { Listartipos } from './tipos/listar/listar';
-import { AddTipos } from './tipos/add/add';
-import { EditTipos } from './tipos/edit/edit';
-import { GestionUsuariosComponent } from './admin/gestion-usuarios/gestion-usuarios.component';
-import { MatrizPermisosComponent } from './admin/matriz-permisos/matriz-permisos.component';
-import { VentasComponent } from './ventas/ventas.component';
-
 export const routes: Routes = [
   // 1. Redirección automática de la raíz a login
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
-  // 2. Rutas Públicas (Sin Header/Navbar administrativo)
+  // 2. Rutas Públicas (Sin Header/Navbar administrativo) - carga diferida
   {
     path: '',
-    component: AuthLayoutComponent,
-    children: [{ path: 'login', component: LoginComponent }],
+    loadComponent: () =>
+      import('./layouts/auth-layout/auth-layout.component').then((m) => m.AuthLayoutComponent),
+    children: [
+      {
+        path: 'login',
+        loadComponent: () => import('./login/login').then((m) => m.LoginComponent),
+      },
+    ],
   },
 
   // 3. Rutas Privadas / Protegidas (Con Navbar, Footer y autenticación)
   {
     path: '',
-    component: AdminLayoutComponent,
+    loadComponent: () =>
+      import('./layouts/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     canActivate: [authGuard],
     children: [
-      { path: 'listar', component: Listar, canActivate: [productosGuard] },
-      { path: 'add', component: Add, canActivate: [productosGuard] },
-      { path: 'edit', component: Edit, canActivate: [productosGuard] },
-      { path: 'tipos/listar', component: Listartipos, canActivate: [tiposGuard] },
-      { path: 'tipos/add', component: AddTipos, canActivate: [tiposGuard] },
-      { path: 'tipos/edit', component: EditTipos, canActivate: [tiposGuard] },
-      { path: 'ventas', component: VentasComponent },
+      {
+        path: 'listar',
+        loadComponent: () => import('./productos/listar/listar').then((m) => m.Listar),
+        canActivate: [productosGuard],
+      },
+      {
+        path: 'add',
+        loadComponent: () => import('./productos/add/add').then((m) => m.Add),
+        canActivate: [productosGuard],
+      },
+      {
+        path: 'edit',
+        loadComponent: () => import('./productos/edit/edit').then((m) => m.Edit),
+        canActivate: [productosGuard],
+      },
+      {
+        path: 'tipos/listar',
+        loadComponent: () => import('./tipos/listar/listar').then((m) => m.Listartipos),
+        canActivate: [tiposGuard],
+      },
+      {
+        path: 'tipos/add',
+        loadComponent: () => import('./tipos/add/add').then((m) => m.AddTipos),
+        canActivate: [tiposGuard],
+      },
+      {
+        path: 'tipos/edit',
+        loadComponent: () => import('./tipos/edit/edit').then((m) => m.EditTipos),
+        canActivate: [tiposGuard],
+      },
+      {
+        path: 'ventas',
+        loadComponent: () => import('./ventas/ventas.component').then((m) => m.VentasComponent),
+      },
       {
         path: 'admin/gestion-usuarios',
-        component: GestionUsuariosComponent,
+        loadComponent: () =>
+          import('./admin/gestion-usuarios/gestion-usuarios.component').then(
+            (m) => m.GestionUsuariosComponent,
+          ),
         canActivate: [adminGuard],
       },
-      { path: 'admin/permisos', component: MatrizPermisosComponent, canActivate: [adminGuard] },
+      {
+        path: 'admin/permisos',
+        loadComponent: () =>
+          import('./admin/matriz-permisos/matriz-permisos.component').then(
+            (m) => m.MatrizPermisosComponent,
+          ),
+        canActivate: [adminGuard],
+      },
     ],
   },
 

@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Rol } from '../../modelo/rol';
 import { Usuario } from '../../modelo/usuario';
+import { mensajeDeError } from '../../interceptors/error.interceptor';
 import { ServiceUsuariosService } from '../../Service/service-usuarios.service';
 
 interface NuevoUsuario {
@@ -46,6 +47,8 @@ export class GestionUsuariosComponent implements OnInit {
   readonly usuarios = signal<Usuario[]>([]);
   readonly roles = signal<Rol[]>([]);
   readonly cargando = signal(false);
+  readonly errorCarga = signal('');
+  readonly guardando = signal(false);
   readonly mensaje = signal('');
   readonly tipoMensaje = signal<'success' | 'danger' | 'warning' | 'info'>('success');
   readonly filtroTexto = signal('');
@@ -79,14 +82,15 @@ export class GestionUsuariosComponent implements OnInit {
 
   cargarUsuarios(): void {
     this.cargando.set(true);
+    this.errorCarga.set('');
     this.usuarioService.getUsuarios().subscribe({
       next: (data) => {
         this.usuarios.set(data);
         this.cargando.set(false);
       },
       error: (err) => {
-        console.error('Error al cargar usuarios:', err);
-        this.mostrarAlerta('No se pudieron cargar los usuarios del servidor', 'danger');
+        this.usuarios.set([]);
+        this.errorCarga.set(mensajeDeError(err, 'No se pudieron cargar los usuarios del servidor'));
         this.cargando.set(false);
       },
     });
@@ -118,6 +122,9 @@ export class GestionUsuariosComponent implements OnInit {
 
   // 1. GUARDAR USUARIO (Validación limpia y alertas amigables)
   guardarUsuario(): void {
+    if (this.guardando()) {
+      return;
+    }
     const nuevo = this.nuevoUsuario();
     // Solo validamos estrictamente username, password, correo y rol
     if (!nuevo.username || !nuevo.password || !nuevo.correo || !nuevo.id_rol) {
@@ -139,15 +146,17 @@ export class GestionUsuariosComponent implements OnInit {
       estado: 'Activo',
     };
 
+    this.guardando.set(true);
     this.usuarioService.createUsuario(payload).subscribe({
       next: () => {
+        this.guardando.set(false);
         this.mostrarAlerta('Usuario registrado exitosamente', 'success');
         this.mostrarFormularioCrear.set(false);
         this.limpiarFormulario();
         this.cargarUsuarios(); // Recarga la tabla
       },
       error: (err) => {
-        console.error('Error al crear usuario:', err);
+        this.guardando.set(false);
         const mensajeBackend: string = err.error?.mensaje || '';
 
         // Interceptamos y filtramos errores específicos de duplicidad
@@ -167,7 +176,10 @@ export class GestionUsuariosComponent implements OnInit {
         ) {
           this.mostrarAlerta('El nombre de usuario ya está en uso. Elija otro nombre.', 'danger');
         } else {
-          this.mostrarAlerta(mensajeBackend || 'Error al crear usuario en el servidor.', 'danger');
+          this.mostrarAlerta(
+            mensajeDeError(err, 'Error al crear usuario en el servidor.'),
+            'danger',
+          );
         }
       },
     });
@@ -192,20 +204,22 @@ export class GestionUsuariosComponent implements OnInit {
         );
       },
       error: (err) => {
-        console.error('Error al cambiar estado:', err);
-        this.mostrarAlerta('No se pudo cambiar el estado del usuario', 'danger');
+        this.mostrarAlerta(
+          mensajeDeError(err, 'No se pudo cambiar el estado del usuario'),
+          'danger',
+        );
       },
     });
   }
 
-  // 5. BOTÓN RESET CLAVE (Solicita la nueva clave con prompt y la actualiza)
+  // 5. BOTÓN RESET CLAVE (solicita nueva clave con la política vigente)
   resetearPassword(usuario: Usuario): void {
     const id = usuario.id_usuario;
     if (!id) return;
 
     const nuevaClave = window.prompt(
-      `Ingresa la nueva contraseña temporal para el usuario "${usuario.username}":`,
-      '123456',
+      `Ingresa la nueva contraseña para el usuario "${usuario.username}" (mínimo 8 caracteres, con mayúscula, minúscula y número):`,
+      '',
     );
 
     if (nuevaClave === null) {
@@ -223,8 +237,7 @@ export class GestionUsuariosComponent implements OnInit {
         this.mostrarAlerta(`Contraseña actualizada con éxito para "${usuario.username}"`, 'info');
       },
       error: (err) => {
-        console.error('Error al resetear contraseña:', err);
-        this.mostrarAlerta('No se pudo actualizar la contraseña', 'danger');
+        this.mostrarAlerta(mensajeDeError(err, 'No se pudo actualizar la contraseña'), 'danger');
       },
     });
   }

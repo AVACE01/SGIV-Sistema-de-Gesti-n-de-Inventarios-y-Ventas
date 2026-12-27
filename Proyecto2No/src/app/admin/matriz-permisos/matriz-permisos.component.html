@@ -9,8 +9,24 @@
   </div>
 
   @if (errorCarga()) {
-    <div class="alert alert-danger" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ errorCarga() }}
+    <div
+      class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2"
+      role="alert"
+    >
+      <span
+        ><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i
+        >{{ errorCarga() }}</span
+      >
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargarRolesYPermisos()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center py-4 text-primary" role="status">
+      <div class="spinner-border spinner-border-sm me-2"></div>
+      Cargando roles y permisos...
     </div>
   }
 
@@ -40,25 +56,43 @@
             <!-- Admin (Rol 1) -->
             <td class="px-3">
               @if (tienePermiso(1, p.clave)) {
-                <span class="text-success fs-5"><i class="bi bi-check-circle-fill"></i></span>
+                <span class="text-success fs-5"
+                  ><i class="bi bi-check-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Permitido</span></span
+                >
               } @else {
-                <span class="text-danger fs-5"><i class="bi bi-x-circle-fill"></i></span>
+                <span class="text-danger fs-5"
+                  ><i class="bi bi-x-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Denegado</span></span
+                >
               }
             </td>
             <!-- Supervisor (Rol 2) -->
             <td class="px-3">
               @if (tienePermiso(2, p.clave)) {
-                <span class="text-success fs-5"><i class="bi bi-check-circle-fill"></i></span>
+                <span class="text-success fs-5"
+                  ><i class="bi bi-check-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Permitido</span></span
+                >
               } @else {
-                <span class="text-danger fs-5"><i class="bi bi-x-circle-fill"></i></span>
+                <span class="text-danger fs-5"
+                  ><i class="bi bi-x-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Denegado</span></span
+                >
               }
             </td>
             <!-- Empleado (Rol 3) -->
             <td class="px-3">
               @if (tienePermiso(3, p.clave)) {
-                <span class="text-success fs-5"><i class="bi bi-check-circle-fill"></i></span>
+                <span class="text-success fs-5"
+                  ><i class="bi bi-check-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Permitido</span></span
+                >
               } @else {
-                <span class="text-danger fs-5"><i class="bi bi-x-circle-fill"></i></span>
+                <span class="text-danger fs-5"
+                  ><i class="bi bi-x-circle-fill" aria-hidden="true"></i
+                  ><span class="visually-hidden">Denegado</span></span
+                >
               }
             </td>
           </tr>

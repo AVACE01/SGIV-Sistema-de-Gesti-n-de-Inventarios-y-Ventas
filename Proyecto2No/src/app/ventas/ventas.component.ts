@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Producto } from '../modelo/productos';
 import { Venta, VentaDetalleItem, VentaRequest } from '../modelo/venta';
+import { mensajeDeError } from '../interceptors/error.interceptor';
 import { AuthService } from '../Service/auth.service';
 import { Service } from '../Service/service';
 import { ServiceVentasService } from '../Service/service-ventas.service';
@@ -31,10 +32,11 @@ export class VentasComponent implements OnInit, OnDestroy {
   // 1. Catálogo de productos disponibles
   readonly productos = signal<Producto[]>([]);
   readonly cargandoProductos = signal(false);
+  readonly errorProductos = signal('');
   readonly filtroTexto = signal('');
 
   // Cantidades a vender por producto (input en la tabla)
-  readonly cantidadesSeleccion = signal<{ [idProducto: number]: number }>({});
+  readonly cantidadesSeleccion = signal<Record<number, number>>({});
 
   // 2. Tabla de productos agregados a la venta actual
   readonly productosVenta = signal<VentaDetalleItem[]>([]);
@@ -46,6 +48,7 @@ export class VentasComponent implements OnInit, OnDestroy {
   // 4. Historial de ventas
   readonly ventas = signal<Venta[]>([]);
   readonly cargandoVentas = signal(false);
+  readonly errorVentas = signal('');
   readonly ventaDetalleModal = signal<Venta | null>(null);
   readonly filtroHistorial = signal('');
 
@@ -107,12 +110,13 @@ export class VentasComponent implements OnInit, OnDestroy {
   // Cargar productos del inventario existente
   cargarProductos(): void {
     this.cargandoProductos.set(true);
+    this.errorProductos.set('');
     this.serviceProductos.getProducto().subscribe({
       next: (data) => {
         const productos = data || [];
         this.productos.set(productos);
         // Inicializar cantidades por defecto en 1 para cada producto
-        const cantidades: { [idProducto: number]: number } = {};
+        const cantidades: Record<number, number> = {};
         productos.forEach((p) => {
           cantidades[p.idProducto] = 1;
         });
@@ -120,7 +124,10 @@ export class VentasComponent implements OnInit, OnDestroy {
         this.cargandoProductos.set(false);
       },
       error: (err) => {
-        console.error('Error al cargar productos:', err);
+        this.productos.set([]);
+        this.errorProductos.set(
+          mensajeDeError(err, 'No se pudieron cargar los productos disponibles.'),
+        );
         this.cargandoProductos.set(false);
       },
     });
@@ -239,9 +246,10 @@ export class VentasComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.guardando.set(false);
-        console.error('Error al registrar venta:', err);
-        const mensajeBackend = err.error?.mensaje || 'No se pudo guardar la venta en el servidor.';
-        this.mostrarAlerta(mensajeBackend, 'danger');
+        this.mostrarAlerta(
+          mensajeDeError(err, 'No se pudo guardar la venta en el servidor.'),
+          'danger',
+        );
       },
     });
   }
@@ -249,13 +257,15 @@ export class VentasComponent implements OnInit, OnDestroy {
   // Historial de ventas
   cargarHistorialVentas(): void {
     this.cargandoVentas.set(true);
+    this.errorVentas.set('');
     this.serviceVentas.getVentas().subscribe({
       next: (data) => {
         this.ventas.set(data || []);
         this.cargandoVentas.set(false);
       },
       error: (err) => {
-        console.error('Error al cargar historial:', err);
+        this.ventas.set([]);
+        this.errorVentas.set(mensajeDeError(err, 'No se pudo cargar el historial de ventas.'));
         this.cargandoVentas.set(false);
       },
     });

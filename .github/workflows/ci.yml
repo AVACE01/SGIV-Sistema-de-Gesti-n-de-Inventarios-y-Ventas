@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Maven + Testcontainers)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "Back End/Proyecto2No"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: "Back End/Proyecto2No/pom.xml"
+
+      - name: Compilar y ejecutar tests (unitarios + integración con Testcontainers)
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp verify
+
+      - name: Publicar informes Surefire si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: "Back End/Proyecto2No/target/surefire-reports/"
+          retention-days: 7
+
+      - name: Publicar jar del backend para E2E
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: "Back End/Proyecto2No/target/Proyecto2No-0.0.1-SNAPSHOT.jar"
+          retention-days: 1
+
+  frontend:
+    name: Frontend (lint, formato, tests, cobertura, build y audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Proyecto2No
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: Proyecto2No/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint (ESLint + angular-eslint)
+        run: npm run lint
+
+      - name: Comprobar formato (Prettier)
+        run: npm run format:check
+
+      - name: Tests unitarios con cobertura y umbrales
+        run: npm run test:coverage
+
+      - name: Build de producción (presupuestos de bundle)
+        run: npm run build
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: Proyecto2No/coverage/
+          retention-days: 7
+
+  dependency-check:
+    name: Backend (OWASP Dependency-Check informativo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Escanear dependencias Maven
+        continue-on-error: true
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: Proyecto2No
+          path: "Back End/Proyecto2No"
+          format: "HTML"
+          out: "reports"
+          args: >
+            --failOnCVSS 9
+            --enableRetired
+
+      - name: Publicar informe Dependency-Check
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: reports/
+          retention-days: 7
+
+  e2e:
+    name: E2E (Playwright + MySQL + backend dev)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: examenproducto
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:mysql://127.0.0.1:3306/examenproducto?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      JWT_SECRET: ci-e2e-secret-change-me-32-bytes-minimum-key-0001
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+      BOOTSTRAP_ADMIN_USERNAME: admin
+      BOOTSTRAP_ADMIN_PASSWORD: "Admin123!"
+      E2E_BASE_URL: http://localhost:4200
+      E2E_API_URL: http://localhost:8080/Proyecto2No
+      E2E_ADMIN_USER: admin
+      E2E_ADMIN_PASSWORD: "Admin123!"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: Proyecto2No/package-lock.json
+
+      - name: Descargar jar del backend
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: backend-jar
+
+      - name: Arrancar backend con MySQL limpio
+        run: |
+          nohup java -jar backend-jar/Proyecto2No-0.0.1-SNAPSHOT.jar > backend.log 2>&1 &
+          echo $! > backend.pid
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/Proyecto2No/auth/login || true)
+            if [ "$code" != "000" ]; then
+              echo "Backend listo (HTTP $code)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "El backend no respondió a tiempo"
+          cat backend.log
+          exit 1
+
+      - name: Instalar dependencias y navegador de Playwright
+        working-directory: Proyecto2No
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Ejecutar E2E
+        working-directory: Proyecto2No
+        run: npm run e2e
+
+      - name: Publicar informe E2E si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: Proyecto2No/playwright-report/
+          retention-days: 7
+
+      - name: Mostrar log del backend si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-e2e-log
+          path: backend.log
+          retention-days: 7

@@ -55,6 +55,21 @@
     </div>
   </div>
 
+  @if (errorCarga()) {
+    <div
+      class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2"
+      role="alert"
+    >
+      <span
+        ><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i
+        >{{ errorCarga() }}</span
+      >
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="ListarTipos()">
+        Reintentar
+      </button>
+    </div>
+  }
+
   <!-- Tabla con scroll y encabezado fijo -->
   <div class="rounded-3 shadow-sm border overflow-hidden">
     <div class="tabla-scroll-fija">
@@ -66,7 +81,14 @@
           </tr>
         </thead>
         <tbody>
-          @if (Tipos2().length === 0 && !filtroTexto()) {
+          @if (cargando()) {
+            <tr>
+              <td colspan="2" class="text-center py-4 text-primary">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                Cargando tipos de producto...
+              </td>
+            </tr>
+          } @else if (Tipos2().length === 0 && !filtroTexto() && !errorCarga()) {
             <tr>
               <td colspan="2" class="text-center py-5 text-muted">
                 <i class="bi bi-tags fs-2 text-secondary opacity-50 d-block mb-2"></i>

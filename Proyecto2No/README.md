@@ -1,59 +1,93 @@
-# Proyecto2No
+# Proyecto2No — Frontend SGIV (Angular 21)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.11.
+SPA standalone del SGIV (Sistema de Gestión de Inventario y Ventas). Consume la API REST Spring Boot del proyecto en `../Back End/Proyecto2No` y usa Bootstrap 5 y Bootstrap Icons.
 
-## Development server
+## Requisitos
 
-To start a local development server, run:
+- Node.js 22 (`^20.19`, `^22.12` o `>=24`) y npm
+- Backend en ejecución en `http://localhost:8080/Proyecto2No` para el uso normal y los E2E
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Inicio rápido
 
 ```bash
-ng generate component component-name
+npm ci
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Abre `http://localhost:4200`. La URL de la API se define en:
+
+- `src/environments/environment.ts` (desarrollo): `http://localhost:8080/Proyecto2No`
+- `src/environments/environment.prod.ts` (producción): ajustar antes de desplegar
+
+## Scripts
+
+| Script | Descripción |
+|---|---|
+| `npm start` | Servidor de desarrollo en `http://localhost:4200` |
+| `npm run build` | Build de producción con presupuestos de bundle y sin source maps |
+| `npm run lint` | ESLint + angular-eslint (TS, HTML y accesibilidad de plantillas) |
+| `npm run format` / `format:check` | Aplicar / comprobar Prettier en `src` |
+| `npm test` | Tests unitarios con Vitest (modo watch) |
+| `npm run test:coverage` | Tests con cobertura y umbrales mínimos |
+| `npm run e2e` | Tests E2E con Playwright |
+| `npm run e2e:ui` | Playwright en modo UI |
+
+## Arquitectura del frontend
+
+- Componentes **standalone**, rutas con `loadComponent` (lazy loading) en `src/app/app.routes.ts`.
+- Layouts: `AuthLayoutComponent` para `/login` y `AdminLayoutComponent` (navbar, footer, skip link) para rutas privadas.
+- Guards: `authGuard` (sesión) y guards por permiso/recurso: `productosGuard`, `tiposGuard`, `adminGuard`.
+- Servicios `providedIn: 'root'` con `environment.apiBaseUrl`.
+- Estado de sesión en `sessionStorage` bajo una clave única `auth_session` (`{ ...usuario, token }`, sin contraseña); helpers en `Service/auth.service.ts`.
+- Interceptores en `src/app/interceptors/`:
+  - `authInterceptor`: añade `Authorization: Bearer <token>` a las peticiones al backend y cierra sesión/redirige a `/login` ante `401`.
+  - `errorInterceptor`: añade `mensajeUsuario` al error y muestra alerta global en fallos de red, `429` y `5xx`; los componentes usan `mensajeDeError` para mensajes homogéneos.
+- Formularios con `FormsModule`/`ngModel`; estados de carga/error y mensajes accesibles (`aria-live`, `role="alert"`, labels asociados, foco visible).
+
+## Rutas
+
+| Ruta | Componente | Protección |
+|---|---|---|
+| `/login` | Login / recuperación | Pública |
+| `/listar`, `/add`, `/edit` | Productos | `authGuard` + `productosGuard` |
+| `/tipos/listar`, `/tipos/add`, `/tipos/edit` | Tipos | `authGuard` + `tiposGuard` |
+| `/ventas` | Ventas | `authGuard` |
+| `/admin/gestion-usuarios` | Gestión de usuarios | `authGuard` + `adminGuard` |
+| `/admin/permisos` | Matriz de permisos | `authGuard` + `adminGuard` |
+
+## Tests y cobertura
 
 ```bash
-ng generate --help
+npm run test:coverage
 ```
 
-## Building
+- Runner: **Vitest 4** con `@vitest/coverage-v8` en `jsdom`.
+- **25 archivos de test, 64 tests**.
+- Umbrales en `angular.json`: **70 % statements, 70 % branches, 60 % functions, 68 % lines** sobre `src/**/*.ts` (excluyendo `main.ts`, specs, `environments`, `app.config.ts`, `app.routes.ts` y `modelo`).
+- Build de producción: `sourceMap: false`; presupuestos iniciales 600 kB (warning) / 1 MB (error) y estilos por componente 6 kB / 10 kB.
 
-To build the project run:
+## E2E (Playwright)
+
+Requiere backend arrancado con MySQL y un administrador disponible (en `dev`, bootstrap `admin` / `Admin123!` en base vacía).
 
 ```bash
-ng build
+npx playwright install --with-deps chromium
+npm run e2e
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Variables opcionales:
 
-## Running unit tests
+| Variable | Default | Uso |
+|---|---|---|
+| `E2E_BASE_URL` | `http://localhost:4200` | URL del frontend |
+| `E2E_API_URL` | `http://localhost:8080/Proyecto2No` | URL de la API |
+| `E2E_ADMIN_USER` / `E2E_ADMIN_PASSWORD` | `admin` / `Admin123!` | Credenciales de administrador |
+| `E2E_NO_SERVER` | — | No levantar el servidor Angular automáticamente |
+| `E2E_RECOVERY_CODE` | — | Código real opcional para completar el flujo de recuperación |
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Specs en `e2e/`: autenticación, CRUD de productos/tipos, ventas, gestión de usuarios y recuperación de contraseña (8 tests en 5 archivos). El `webServer` de Playwright ejecuta `npm start -- --port 4200` salvo `E2E_NO_SERVER`.
 
-```bash
-ng test
-```
+## Documentación relacionada
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- README raíz en el directorio superior.
+- Documentación local de arquitectura y ADR-0012 en `.agents/Contexto del proyecto/`.

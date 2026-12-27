@@ -28,8 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
-    private static final int MAX_INTENTOS_CODIGO = 5;
-    private static final int MINUTOS_EXPIRACION_CODIGO = 15;
     private static final String ALFABETO_PASSWORD = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final String ALFABETO_MARCADOR = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -41,7 +39,10 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final WhatsAppService whatsAppService;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService loginAttemptService;
+    private final PasswordPolicy passwordPolicy;
     private final boolean allowLegacyPlaintextPasswords;
+    private final int maxIntentosCodigo;
+    private final int minutosExpiracionCodigo;
 
     public UsuarioServiceImpl(
             UsuarioRepository repository,
@@ -51,7 +52,10 @@ public class UsuarioServiceImpl implements UsuarioService {
             WhatsAppService whatsAppService,
             PasswordEncoder passwordEncoder,
             LoginAttemptService loginAttemptService,
-            @Value("${app.security.allow-legacy-plaintext-passwords:false}") boolean allowLegacyPlaintextPasswords) {
+            PasswordPolicy passwordPolicy,
+            @Value("${app.security.allow-legacy-plaintext-passwords:false}") boolean allowLegacyPlaintextPasswords,
+            @Value("${app.security.recovery-code.max-attempts:5}") int maxIntentosCodigo,
+            @Value("${app.security.recovery-code.expiration-minutes:15}") int minutosExpiracionCodigo) {
         this.repository = repository;
         this.rolRepository = rolRepository;
         this.recuperacionPasswordRepository = recuperacionPasswordRepository;
@@ -59,7 +63,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         this.whatsAppService = whatsAppService;
         this.passwordEncoder = passwordEncoder;
         this.loginAttemptService = loginAttemptService;
+        this.passwordPolicy = passwordPolicy;
         this.allowLegacyPlaintextPasswords = allowLegacyPlaintextPasswords;
+        this.maxIntentosCodigo = Math.max(1, maxIntentosCodigo);
+        this.minutosExpiracionCodigo = Math.max(1, minutosExpiracionCodigo);
     }
 
     @Override
@@ -85,6 +92,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (request.password() == null || request.password().trim().isEmpty()) {
             throw new IllegalArgumentException("La contraseña es obligatoria");
         }
+        String password = request.password().trim();
+        passwordPolicy.validar(password);
 
         String username = request.username().trim();
         String correo = normalizarOpcional(request.correo());
@@ -98,7 +107,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         Usuario usuario = new Usuario();
         usuario.setUsername(username);
-        usuario.setPassword(passwordEncoder.encode(request.password().trim()));
+        usuario.setPassword(passwordEncoder.encode(password));
         usuario.setNombre(nombre);
         usuario.setCorreo(correo);
         usuario.setTelefono(telefono);
@@ -150,13 +159,15 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public boolean cambiarPasswordPorContacto(String contacto, String nuevaPassword) {
-        if (contacto == null || nuevaPassword == null) {
+        if (contacto == null || nuevaPassword == null || contacto.trim().isEmpty()) {
             return false;
         }
+        String password = nuevaPassword.trim();
+        passwordPolicy.validar(password);
         Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contacto.trim());
         if (usuarioOpt.isPresent()) {
             Usuario usuario = usuarioOpt.get();
-            usuario.setPassword(passwordEncoder.encode(nuevaPassword.trim()));
+            usuario.setPassword(passwordEncoder.encode(password));
             usuario.setRequiereCambioPassword(false);
             repository.save(usuario);
             return true;
@@ -189,7 +200,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         String codigo = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
         String hash = passwordEncoder.encode(codigo);
         String marcador = generarCadenaAleatoria(ALFABETO_MARCADOR, 8);
-        LocalDateTime fechaExpiracion = LocalDateTime.now().plusMinutes(MINUTOS_EXPIRACION_CODIGO);
+        LocalDateTime fechaExpiracion = LocalDateTime.now().plusMinutes(minutosExpiracionCodigo);
 
         RecuperacionPassword rec = new RecuperacionPassword(usuario, hash, marcador, fechaExpiracion);
         recuperacionPasswordRepository.save(rec);
@@ -220,6 +231,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (contacto == null || codigo == null || nuevaPassword == null) {
             return false;
         }
+        String password = nuevaPassword.trim();
+        passwordPolicy.validar(password);
         Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contacto.trim());
         if (usuarioOpt.isEmpty()) {
             return false;
@@ -234,7 +247,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         rec.setUsado(true);
         recuperacionPasswordRepository.save(rec);
 
-        usuario.setPassword(passwordEncoder.encode(nuevaPassword.trim()));
+        usuario.setPassword(passwordEncoder.encode(password));
         usuario.setRequiereCambioPassword(false);
         repository.save(usuario);
         return true;
@@ -319,7 +332,13 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         Usuario usuario = usuarioOpt.get();
         boolean generada = nuevaPassword == null || nuevaPassword.isBlank();
-        String nueva = generada ? generarCadenaAleatoria(ALFABETO_PASSWORD, 12) : nuevaPassword.trim();
+        String nueva;
+        if (generada) {
+            nueva = generarPasswordTemporalValida(12);
+        } else {
+            nueva = nuevaPassword.trim();
+            passwordPolicy.validar(nueva);
+        }
         usuario.setPassword(passwordEncoder.encode(nueva));
         usuario.setRequiereCambioPassword(true);
         repository.save(usuario);
@@ -354,7 +373,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (hash == null || codigo == null || !passwordEncoder.matches(codigo.trim(), hash)) {
             int intentos = rec.getIntentos() != null ? rec.getIntentos() : 0;
             rec.setIntentos(intentos + 1);
-            if (intentos + 1 >= MAX_INTENTOS_CODIGO) {
+            if (intentos + 1 >= maxIntentosCodigo) {
                 rec.setUsado(true);
             }
             recuperacionPasswordRepository.save(rec);
@@ -376,6 +395,14 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     private boolean esHashBcrypt(String valor) {
         return valor != null && (valor.startsWith("$2a$") || valor.startsWith("$2b$") || valor.startsWith("$2y$"));
+    }
+
+    private String generarPasswordTemporalValida(int longitud) {
+        String candidata;
+        do {
+            candidata = generarCadenaAleatoria(ALFABETO_PASSWORD, longitud);
+        } while (!passwordPolicy.esValida(candidata));
+        return candidata;
     }
 
     private String generarCadenaAleatoria(String alfabeto, int longitud) {

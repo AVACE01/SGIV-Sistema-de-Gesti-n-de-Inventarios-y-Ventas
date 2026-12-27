@@ -4,22 +4,42 @@
       <h3 class="text-center">Agregar Nuevo Tipo</h3>
     </div>
     <div class="card-body">
-      <div class="form-group">
-        <label>Nombre del Tipo</label>
-        <input
-          type="text"
-          class="form-control"
-          [ngModel]="Tipos().nombreTipo"
-          (ngModelChange)="actualizarNombreTipo($event)"
-          placeholder="Ej: Electrónica, Ropa, etc."
-          required
-        />
-      </div>
+      <form #miForm="ngForm" (ngSubmit)="GuardarTipos()" novalidate>
+        <div class="form-group">
+          <label for="tipo-nombre" class="form-label">Nombre del Tipo</label>
+          <input
+            id="tipo-nombre"
+            type="text"
+            class="form-control"
+            name="nombreTipo"
+            [ngModel]="Tipos().nombreTipo"
+            (ngModelChange)="actualizarNombreTipo($event)"
+            placeholder="Ej: Electrónica, Ropa, etc."
+            required
+          />
+        </div>
 
-      <div class="modal-footer d-flex gap-2 mt-3">
-        <button class="btn btn-secondary" (click)="ListarTipos()">Cancelar</button>
-        <button class="btn btn-primary" (click)="GuardarTipos()">Guardar</button>
-      </div>
+        <div class="modal-footer d-flex gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="ListarTipos()"
+            [disabled]="guardando()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+            @if (guardando()) {
+              <span
+                class="spinner-border spinner-border-sm me-2"
+                role="status"
+                aria-hidden="true"
+              ></span>
+            }
+            {{ guardando() ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </div>

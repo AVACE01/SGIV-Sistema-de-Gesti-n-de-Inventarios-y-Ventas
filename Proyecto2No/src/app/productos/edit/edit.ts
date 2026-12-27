@@ -6,6 +6,7 @@ import { Tipos } from '../../modelo/tipos';
 import { Service } from '../../Service/service';
 import { ServiceTipos } from '../../Service/service-tipos';
 import { Alert } from '../../Service/alert';
+import { mensajeDeError } from '../../interceptors/error.interceptor';
 
 @Component({
   selector: 'app-edit',
@@ -23,10 +24,17 @@ export class Edit implements OnInit {
 
   readonly Productos2 = signal<Producto>(new Producto());
   readonly tipos = signal<Tipos[]>([]);
+  readonly guardando = signal(false);
+  readonly errorCarga = signal('');
 
   ngOnInit(): void {
-    this.serviceTipos.getTipos().subscribe((data) => {
-      this.tipos.set(data);
+    this.serviceTipos.getTipos().subscribe({
+      next: (data) => {
+        this.tipos.set(data);
+      },
+      error: (err) => {
+        this.errorCarga.set(mensajeDeError(err, 'No se pudieron cargar los tipos de producto.'));
+      },
     });
 
     this.Editar();
@@ -66,14 +74,16 @@ export class Edit implements OnInit {
         this.Productos2.set(data);
       },
       error: (err) => {
-        console.error('Error al cargar producto:', err);
-        this.alertService.error('No se pudo cargar el producto');
+        this.alertService.error(mensajeDeError(err, 'No se pudo cargar el producto'));
         this.Listar();
       },
     });
   }
 
   Actualizar(): void {
+    if (this.guardando()) {
+      return;
+    }
     const producto: Producto = {
       ...this.Productos2(),
       nombre: (this.Productos2().nombre || '').trim(),
@@ -94,14 +104,16 @@ export class Edit implements OnInit {
       this.alertService.warning('El nombre del producto no puede superar los 40 caracteres');
       return;
     }
+    this.guardando.set(true);
     this.service.editProducto(producto).subscribe({
       next: () => {
+        this.guardando.set(false);
         this.alertService.success('Se actualizó con éxito');
         this.Listar();
       },
       error: (err) => {
-        console.error('Error al actualizar:', err);
-        this.alertService.error('No se pudo actualizar el producto');
+        this.guardando.set(false);
+        this.alertService.error(mensajeDeError(err, 'No se pudo actualizar el producto'));
       },
     });
   }

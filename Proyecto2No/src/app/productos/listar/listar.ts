@@ -27,6 +27,8 @@ export class Listar implements OnInit {
 
   readonly Productos2 = signal<Producto[]>([]);
   readonly filtroTexto = signal('');
+  readonly cargando = signal(false);
+  readonly errorCarga = signal('');
 
   // Control del diálogo modal
   readonly mostrarModalEliminar = signal(false);
@@ -51,8 +53,20 @@ export class Listar implements OnInit {
   }
 
   cargarTiposProductos(): void {
-    this.service.getProducto().subscribe((data) => {
-      this.Productos2.set(data);
+    this.cargando.set(true);
+    this.errorCarga.set('');
+    this.service.getProducto().subscribe({
+      next: (data) => {
+        this.Productos2.set(data);
+        this.cargando.set(false);
+      },
+      error: (err) => {
+        this.Productos2.set([]);
+        this.errorCarga.set(
+          err?.mensajeUsuario || 'No se pudieron cargar los productos. Intenta nuevamente.',
+        );
+        this.cargando.set(false);
+      },
     });
   }
 
@@ -79,7 +93,9 @@ export class Listar implements OnInit {
         this.cargarTiposProductos();
       },
       error: (err) => {
-        console.error('Error al eliminar:', err);
+        this.errorCarga.set(
+          err?.mensajeUsuario || 'No se pudo eliminar el producto. Intenta nuevamente.',
+        );
         this.mostrarModalEliminar.set(false);
         this.productoAEliminar.set(null);
       },

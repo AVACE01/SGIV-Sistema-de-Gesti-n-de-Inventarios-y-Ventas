@@ -26,6 +26,8 @@ export class Listartipos implements OnInit {
 
   readonly Tipos2 = signal<Tipos[]>([]);
   readonly filtroTexto = signal('');
+  readonly cargando = signal(false);
+  readonly errorCarga = signal('');
 
   readonly mostrarModalEliminar = signal(false);
   readonly tipoAEliminar = signal<Tipos | null>(null);
@@ -45,8 +47,20 @@ export class Listartipos implements OnInit {
   }
 
   ListarTipos(): void {
-    this.service.getTipos().subscribe((data) => {
-      this.Tipos2.set(data);
+    this.cargando.set(true);
+    this.errorCarga.set('');
+    this.service.getTipos().subscribe({
+      next: (data) => {
+        this.Tipos2.set(data);
+        this.cargando.set(false);
+      },
+      error: (err) => {
+        this.Tipos2.set([]);
+        this.errorCarga.set(
+          err?.mensajeUsuario || 'No se pudieron cargar los tipos de producto. Intenta nuevamente.',
+        );
+        this.cargando.set(false);
+      },
     });
   }
 
@@ -70,7 +84,9 @@ export class Listartipos implements OnInit {
         this.ListarTipos();
       },
       error: (err) => {
-        console.error('Error al eliminar:', err);
+        this.errorCarga.set(
+          err?.mensajeUsuario || 'No se pudo eliminar el tipo de producto. Intenta nuevamente.',
+        );
         this.mostrarModalEliminar.set(false);
         this.tipoAEliminar.set(null);
       },

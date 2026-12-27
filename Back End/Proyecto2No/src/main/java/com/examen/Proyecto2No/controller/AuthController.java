@@ -45,7 +45,19 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> registrar(@Valid @RequestBody UsuarioRequest request) {
-        UsuarioResponse creado = service.registrar(request);
+        // El registro público siempre crea cuentas con rol Empleado (3) y estado
+        // Activo: no se confía en idRol/estado enviados por el cliente (evita
+        // escalada de privilegios a Administrador). Un admin gestiona roles en
+        // /usuarios.
+        UsuarioRequest solicitudSegura = new UsuarioRequest(
+                request.username(),
+                request.password(),
+                request.nombre(),
+                request.correo(),
+                request.telefono(),
+                3,
+                "Activo");
+        UsuarioResponse creado = service.registrar(solicitudSegura);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
