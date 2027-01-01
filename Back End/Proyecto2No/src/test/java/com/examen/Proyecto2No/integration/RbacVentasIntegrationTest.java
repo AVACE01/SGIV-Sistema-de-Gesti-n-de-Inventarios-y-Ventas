@@ -25,6 +25,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -66,6 +67,11 @@ class RbacVentasIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
+    void configurarClienteHttp() {
+        rest.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
+    }
+
+    @BeforeEach
     void crearUsuarios() {
         Negocio negocio = negocioRepository.findFirstByOrderByIdAsc()
                 .orElseGet(() -> negocioRepository.save(new Negocio("Negocio Test RBAC")));
@@ -90,7 +96,7 @@ class RbacVentasIntegrationTest {
     }
 
     private String url(String path) {
-        return "/Proyecto2No" + path;
+        return path;
     }
 
     private HttpHeaders headers(String token) {

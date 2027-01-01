@@ -17,6 +17,7 @@ import com.examen.Proyecto2No.dto.VentaRequest;
 import com.examen.Proyecto2No.dto.VentaResponse;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,6 +28,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
@@ -59,8 +61,13 @@ class TenantIsolationIntegrationTest {
     @Autowired
     private TestRestTemplate rest;
 
+    @BeforeEach
+    void configurarClienteHttp() {
+        rest.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
+    }
+
     private String url(String path) {
-        return "/Proyecto2No" + path;
+        return path;
     }
 
     private HttpHeaders auth(String token) {

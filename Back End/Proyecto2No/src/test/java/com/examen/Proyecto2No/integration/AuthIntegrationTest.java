@@ -10,6 +10,7 @@ import com.examen.Proyecto2No.repository.UsuarioRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -65,8 +67,13 @@ class AuthIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @BeforeEach
+    void configurarClienteHttp() {
+        rest.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
+    }
+
     private String url(String path) {
-        return "/Proyecto2No" + path;
+        return path;
     }
 
     private HttpHeaders auth(String token) {
@@ -108,7 +115,7 @@ class AuthIntegrationTest {
         assertEquals("Administrador", creado.getBody().rol().nombre());
 
         UsuarioRequest debil = new UsuarioRequest(
-                "debil1", "debil", "Debil", "debil1@example.com", "5550002", 3, "Activo");
+                "debil1", "debil12", "Debil", "debil1@example.com", "5550002", 3, "Activo");
         ResponseEntity<MensajeResponse> rechazado = rest.postForEntity(
                 url("/auth/register"), new HttpEntity<>(debil, auth(null)), MensajeResponse.class);
         assertEquals(HttpStatus.BAD_REQUEST, rechazado.getStatusCode());

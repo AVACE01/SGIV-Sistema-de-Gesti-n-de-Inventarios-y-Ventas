@@ -23,6 +23,7 @@ import com.examen.Proyecto2No.repository.VentaRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
@@ -71,8 +73,13 @@ class AuditoriaSoftDeleteIntegrationTest {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @BeforeEach
+    void configurarClienteHttp() {
+        rest.getRestTemplate().setRequestFactory(new JdkClientHttpRequestFactory());
+    }
+
     private String url(String path) {
-        return "/Proyecto2No" + path;
+        return path;
     }
 
     private HttpHeaders auth(String token) {
@@ -183,8 +190,9 @@ class AuditoriaSoftDeleteIntegrationTest {
         assertEquals(admin.getTenantId(), fila.getTenantId());
         assertNotNull(fila.getCreatedAt());
         assertFalse(fila.getCreatedAt().getYear() == 2000);
-        assertNull(fila.getUpdatedAt());
-        assertNull(fila.getUpdatedBy());
+        assertNotNull(fila.getUpdatedAt());
+        assertFalse(fila.getUpdatedAt().getYear() == 2000);
+        assertEquals(admin.getIdUsuario(), fila.getUpdatedBy());
         assertNull(fila.getDeletedAt());
         assertNull(fila.getDeletedBy());
 
