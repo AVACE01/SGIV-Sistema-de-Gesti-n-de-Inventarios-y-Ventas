@@ -11,15 +11,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.examen.Proyecto2No.dto.UsuarioRequest;
+import com.examen.Proyecto2No.entity.Negocio;
 import com.examen.Proyecto2No.entity.RecuperacionPassword;
 import com.examen.Proyecto2No.entity.Rol;
 import com.examen.Proyecto2No.entity.Usuario;
+import com.examen.Proyecto2No.repository.NegocioRepository;
 import com.examen.Proyecto2No.repository.RecuperacionPasswordRepository;
 import com.examen.Proyecto2No.repository.RolRepository;
 import com.examen.Proyecto2No.repository.UsuarioRepository;
 import com.examen.Proyecto2No.security.LoginAttemptService;
+import com.examen.Proyecto2No.security.TenantContext;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -29,6 +33,7 @@ class UsuarioServiceImplTest {
 
     private UsuarioRepository usuarioRepository;
     private RolRepository rolRepository;
+    private NegocioRepository negocioRepository;
     private RecuperacionPasswordRepository recuperacionRepository;
     private EmailService emailService;
     private WhatsAppService whatsAppService;
@@ -38,8 +43,13 @@ class UsuarioServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        TenantContext.set(1);
         usuarioRepository = mock(UsuarioRepository.class);
         rolRepository = mock(RolRepository.class);
+        negocioRepository = mock(NegocioRepository.class);
+        Negocio negocio = new Negocio("Negocio Demo");
+        negocio.setId(1);
+        when(negocioRepository.getReferenceById(1)).thenReturn(negocio);
         recuperacionRepository = mock(RecuperacionPasswordRepository.class);
         emailService = mock(EmailService.class);
         whatsAppService = mock(WhatsAppService.class);
@@ -48,6 +58,7 @@ class UsuarioServiceImplTest {
         service = new UsuarioServiceImpl(
                 usuarioRepository,
                 rolRepository,
+                negocioRepository,
                 recuperacionRepository,
                 emailService,
                 whatsAppService,
@@ -59,7 +70,14 @@ class UsuarioServiceImplTest {
                 15);
     }
 
+    @AfterEach
+    void tearDown() {
+        TenantContext.clear();
+    }
+
     private Usuario usuarioConPassword(String password) {
+        Negocio negocio = new Negocio("Negocio Demo");
+        negocio.setId(1);
         Rol rol = new Rol(3, "Empleado");
         Usuario usuario = new Usuario();
         usuario.setIdUsuario(5);
@@ -67,6 +85,7 @@ class UsuarioServiceImplTest {
         usuario.setPassword(password);
         usuario.setEstado("Activo");
         usuario.setRol(rol);
+        usuario.setTenant(negocio);
         return usuario;
     }
 
@@ -81,8 +100,8 @@ class UsuarioServiceImplTest {
 
     @Test
     void registrarGuardaHashBcryptConPasswordFuerte() {
-        when(usuarioRepository.findByUsername("ana")).thenReturn(Optional.empty());
-        when(usuarioRepository.findByCorreo("ana@example.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.existsByUsername("ana")).thenReturn(false);
+        when(usuarioRepository.existsByCorreo("ana@example.com")).thenReturn(false);
         when(rolRepository.findById(3)).thenReturn(Optional.of(new Rol(3, "Empleado")));
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -101,7 +120,7 @@ class UsuarioServiceImplTest {
     @Test
     void solicitarCodigoUsaMinutosConfiguradosDeExpiracion() {
         Usuario usuario = usuarioConPassword(passwordEncoder.encode("ClaveSegura1"));
-        when(usuarioRepository.findByCorreoOrTelefono("ana@example.com"))
+        when(usuarioRepository.findByCorreoAndDeletedAtIsNull("ana@example.com"))
                 .thenReturn(Optional.of(usuario));
         when(recuperacionRepository.findTopByUsuarioAndUsadoFalseOrderByFechaExpiracionDesc(usuario))
                 .thenReturn(Optional.empty());
@@ -131,7 +150,7 @@ class UsuarioServiceImplTest {
                 passwordEncoder.encode("123456"),
                 "ABCD1234",
                 LocalDateTime.now().minusMinutes(1));
-        when(usuarioRepository.findByCorreoOrTelefono("ana@example.com"))
+        when(usuarioRepository.findByCorreoAndDeletedAtIsNull("ana@example.com"))
                 .thenReturn(Optional.of(usuario));
         when(recuperacionRepository.findTopByUsuarioAndUsadoFalseOrderByFechaExpiracionDesc(usuario))
                 .thenReturn(Optional.of(rec));
@@ -148,7 +167,7 @@ class UsuarioServiceImplTest {
                 "ABCD1234",
                 LocalDateTime.now().plusMinutes(10));
         rec.setIntentos(4);
-        when(usuarioRepository.findByCorreoOrTelefono("ana@example.com"))
+        when(usuarioRepository.findByCorreoAndDeletedAtIsNull("ana@example.com"))
                 .thenReturn(Optional.of(usuario));
         when(recuperacionRepository.findTopByUsuarioAndUsadoFalseOrderByFechaExpiracionDesc(usuario))
                 .thenReturn(Optional.of(rec));
@@ -161,7 +180,8 @@ class UsuarioServiceImplTest {
     @Test
     void resetPasswordExplicitoAplicaLAPolitica() {
         Usuario usuario = usuarioConPassword(passwordEncoder.encode("ClaveSegura1"));
-        when(usuarioRepository.findById(5)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(5, 1))
+                .thenReturn(Optional.of(usuario));
 
         assertThrows(IllegalArgumentException.class, () -> service.resetPassword(5, "debil"));
         verify(usuarioRepository, never()).save(any());
@@ -170,7 +190,8 @@ class UsuarioServiceImplTest {
     @Test
     void resetPasswordSinValorGeneraPasswordTemporalQueCumplePolitica() {
         Usuario usuario = usuarioConPassword(passwordEncoder.encode("ClaveSegura1"));
-        when(usuarioRepository.findById(5)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(5, 1))
+                .thenReturn(Optional.of(usuario));
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var respuesta = service.resetPassword(5, null);

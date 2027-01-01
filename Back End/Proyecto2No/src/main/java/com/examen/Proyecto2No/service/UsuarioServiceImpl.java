@@ -6,21 +6,29 @@ import com.examen.Proyecto2No.dto.RolResponse;
 import com.examen.Proyecto2No.dto.UsuarioRequest;
 import com.examen.Proyecto2No.dto.UsuarioResponse;
 import com.examen.Proyecto2No.dto.UsuarioUpdateRequest;
+import com.examen.Proyecto2No.entity.Negocio;
 import com.examen.Proyecto2No.entity.RecuperacionPassword;
 import com.examen.Proyecto2No.entity.Rol;
 import com.examen.Proyecto2No.entity.Usuario;
 import com.examen.Proyecto2No.exception.CuentaBloqueadaException;
 import com.examen.Proyecto2No.exception.DemasiadosIntentosException;
 import com.examen.Proyecto2No.exception.RecursoDuplicadoException;
+import com.examen.Proyecto2No.repository.NegocioRepository;
 import com.examen.Proyecto2No.repository.RecuperacionPasswordRepository;
 import com.examen.Proyecto2No.repository.RolRepository;
 import com.examen.Proyecto2No.repository.UsuarioRepository;
 import com.examen.Proyecto2No.security.LoginAttemptService;
+import com.examen.Proyecto2No.security.TenantContext;
+import com.examen.Proyecto2No.security.UsuarioAutenticado;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +36,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
+    private static final Logger log = LoggerFactory.getLogger(UsuarioServiceImpl.class);
+    private static final int ROL_ADMIN_ID = 1;
     private static final String ALFABETO_PASSWORD = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final String ALFABETO_MARCADOR = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UsuarioRepository repository;
     private final RolRepository rolRepository;
+    private final NegocioRepository negocioRepository;
     private final RecuperacionPasswordRepository recuperacionPasswordRepository;
     private final EmailService emailService;
     private final WhatsAppService whatsAppService;
@@ -47,6 +58,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     public UsuarioServiceImpl(
             UsuarioRepository repository,
             RolRepository rolRepository,
+            NegocioRepository negocioRepository,
             RecuperacionPasswordRepository recuperacionPasswordRepository,
             EmailService emailService,
             WhatsAppService whatsAppService,
@@ -58,6 +70,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             @Value("${app.security.recovery-code.expiration-minutes:15}") int minutosExpiracionCodigo) {
         this.repository = repository;
         this.rolRepository = rolRepository;
+        this.negocioRepository = negocioRepository;
         this.recuperacionPasswordRepository = recuperacionPasswordRepository;
         this.emailService = emailService;
         this.whatsAppService = whatsAppService;
@@ -72,20 +85,24 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public void validarDuplicados(String username, String correo) {
         if (username != null && !username.trim().isEmpty()) {
-            if (repository.findByUsername(username.trim()).isPresent()) {
+            if (repository.existsByUsername(username.trim())) {
                 throw new RecursoDuplicadoException("El nombre de usuario ya está en uso");
             }
         }
         if (correo != null && !correo.trim().isEmpty()) {
-            if (repository.findByCorreo(correo.trim()).isPresent()) {
+            if (repository.existsByCorreo(correo.trim())) {
                 throw new RecursoDuplicadoException("El correo ya está registrado");
             }
         }
     }
 
+    /**
+     * Registro público (ADR-0014): crea un nuevo negocio activo y su usuario
+     * Administrador (rol 1) en una sola transacción.
+     */
     @Override
     @Transactional
-    public UsuarioResponse registrar(UsuarioRequest request) {
+    public UsuarioResponse registrarNegocioYAdmin(UsuarioRequest request) {
         if (request == null || request.username() == null || request.username().trim().isEmpty()) {
             throw new IllegalArgumentException("El username es obligatorio");
         }
@@ -105,6 +122,59 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         validarDuplicados(username, correo);
 
+        String nombreNegocio = generarNombreNegocioUnico(nombre, username);
+        Negocio negocio = negocioRepository.save(new Negocio(nombreNegocio));
+
+        Usuario usuario = new Usuario();
+        usuario.setUsername(username);
+        usuario.setPassword(passwordEncoder.encode(password));
+        usuario.setNombre(nombre);
+        usuario.setCorreo(correo);
+        usuario.setTelefono(telefono);
+        usuario.setEstado("Activo");
+        usuario.setRequiereCambioPassword(false);
+        usuario.setRol(resolverRol(ROL_ADMIN_ID));
+        usuario.setTenant(negocio);
+
+        return DtoMapper.toUsuarioResponse(repository.save(usuario));
+    }
+
+    /**
+     * Registro administrativo dentro del tenant autenticado (ADR-0014):
+     * fuerza el {@code tenantId} desde {@link TenantContext} y prohíbe crear
+     * otro usuario con rol Administrador ({@code id_rol = 1}).
+     */
+    @Override
+    @Transactional
+    public UsuarioResponse registrar(UsuarioRequest request) {
+        if (request == null || request.username() == null || request.username().trim().isEmpty()) {
+            throw new IllegalArgumentException("El username es obligatorio");
+        }
+        if (request.password() == null || request.password().trim().isEmpty()) {
+            throw new IllegalArgumentException("La contraseña es obligatoria");
+        }
+        Integer idRolSolicitado = request.idRol() != null ? request.idRol() : 3;
+        if (idRolSolicitado == ROL_ADMIN_ID) {
+            throw new IllegalArgumentException(
+                    "Un administrador de negocio no puede crear otro usuario Administrador.");
+        }
+
+        String password = request.password().trim();
+        passwordPolicy.validar(password);
+
+        String username = request.username().trim();
+        String correo = normalizarOpcional(request.correo());
+        String telefono = normalizarOpcional(request.telefono());
+        String nombre = normalizarOpcional(request.nombre());
+        if (nombre == null) {
+            nombre = username;
+        }
+
+        validarDuplicados(username, correo);
+
+        Integer tenantId = TenantContext.require();
+        Negocio negocio = negocioRepository.getReferenceById(tenantId);
+
         Usuario usuario = new Usuario();
         usuario.setUsername(username);
         usuario.setPassword(passwordEncoder.encode(password));
@@ -115,7 +185,8 @@ public class UsuarioServiceImpl implements UsuarioService {
                 ? request.estado().trim()
                 : "Activo");
         usuario.setRequiereCambioPassword(false);
-        usuario.setRol(resolverRol(request.idRol()));
+        usuario.setRol(resolverRol(idRolSolicitado));
+        usuario.setTenant(negocio);
 
         Usuario guardado = repository.save(usuario);
         return DtoMapper.toUsuarioResponse(guardado);
@@ -134,7 +205,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
 
         Optional<Usuario> usuarioOpt = repository.findByUsername(user);
-        if (usuarioOpt.isEmpty() || !passwordCoincide(password, usuarioOpt.get().getPassword())) {
+        if (usuarioOpt.isEmpty() || usuarioOpt.get().isEliminado()
+                || !passwordCoincide(password, usuarioOpt.get().getPassword())) {
             loginAttemptService.registrarFallo(user);
             return Optional.empty();
         }
@@ -144,10 +216,13 @@ public class UsuarioServiceImpl implements UsuarioService {
             throw new CuentaBloqueadaException("Tu cuenta se encuentra bloqueada. Contacta al administrador.");
         }
 
+        Negocio negocio = usuario.getTenant();
+        if (negocio == null || !negocio.isOperativo()) {
+            throw new CuentaBloqueadaException("El negocio asociado no está activo. Contacta al administrador.");
+        }
+
         // Upgrade transparente de contraseñas heredadas en texto plano (solo perfil dev).
-        if (esHashBcrypt(usuario.getPassword())) {
-            // ya está hasheada
-        } else {
+        if (!esHashBcrypt(usuario.getPassword())) {
             usuario.setPassword(passwordEncoder.encode(password));
             repository.save(usuario);
         }
@@ -164,7 +239,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
         String password = nuevaPassword.trim();
         passwordPolicy.validar(password);
-        Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contacto.trim());
+        Optional<Usuario> usuarioOpt = buscarUsuarioParaRecuperacion(contacto.trim());
         if (usuarioOpt.isPresent()) {
             Usuario usuario = usuarioOpt.get();
             usuario.setPassword(passwordEncoder.encode(password));
@@ -183,8 +258,9 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
         String contactoLimpio = contacto.trim();
 
-        // Respuesta genérica: no revelar si el contacto está registrado.
-        Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contactoLimpio);
+        // Respuesta genérica: no revelar si el contacto está registrado ni si hay
+        // teléfonos duplicados entre negocios (ADR-0014).
+        Optional<Usuario> usuarioOpt = buscarUsuarioParaRecuperacion(contactoLimpio);
         if (usuarioOpt.isEmpty()) {
             return;
         }
@@ -218,7 +294,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (contacto == null || codigo == null) {
             return false;
         }
-        Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contacto.trim());
+        Optional<Usuario> usuarioOpt = buscarUsuarioParaRecuperacion(contacto.trim());
         if (usuarioOpt.isEmpty()) {
             return false;
         }
@@ -233,7 +309,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
         String password = nuevaPassword.trim();
         passwordPolicy.validar(password);
-        Optional<Usuario> usuarioOpt = repository.findByCorreoOrTelefono(contacto.trim());
+        Optional<Usuario> usuarioOpt = buscarUsuarioParaRecuperacion(contacto.trim());
         if (usuarioOpt.isEmpty()) {
             return false;
         }
@@ -256,7 +332,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarUsuarios() {
-        return repository.findAll().stream()
+        Integer tenantId = TenantContext.require();
+        return repository.findAllByTenant_IdAndDeletedAtIsNull(tenantId).stream()
                 .map(DtoMapper::toUsuarioResponse)
                 .toList();
     }
@@ -272,13 +349,16 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public Optional<UsuarioResponse> buscarPorId(int id) {
-        return repository.findById(id).map(DtoMapper::toUsuarioResponse);
+        Integer tenantId = TenantContext.require();
+        return repository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(id, tenantId)
+                .map(DtoMapper::toUsuarioResponse);
     }
 
     @Override
     @Transactional
     public Optional<UsuarioResponse> actualizarUsuario(int id, UsuarioUpdateRequest request) {
-        Optional<Usuario> usuarioOpt = repository.findById(id);
+        Integer tenantId = TenantContext.require();
+        Optional<Usuario> usuarioOpt = repository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(id, tenantId);
         if (usuarioOpt.isEmpty()) {
             return Optional.empty();
         }
@@ -298,6 +378,11 @@ public class UsuarioServiceImpl implements UsuarioService {
                 usuario.setEstado(request.estado());
             }
             if (request.idRol() != null) {
+                if (request.idRol() == ROL_ADMIN_ID
+                        && (usuario.getRol() == null || usuario.getRol().getIdRol() != ROL_ADMIN_ID)) {
+                    throw new IllegalArgumentException(
+                            "Un administrador de negocio no puede promover otro usuario a Administrador.");
+                }
                 rolRepository.findById(request.idRol()).ifPresent(usuario::setRol);
             }
         }
@@ -308,7 +393,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public Optional<MensajeResponse> cambiarEstado(int id, String estado) {
-        Optional<Usuario> usuarioOpt = repository.findById(id);
+        Integer tenantId = TenantContext.require();
+        Optional<Usuario> usuarioOpt = repository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(id, tenantId);
         if (usuarioOpt.isEmpty()) {
             return Optional.empty();
         }
@@ -325,7 +411,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public Optional<MensajeResponse> resetPassword(int id, String nuevaPassword) {
-        Optional<Usuario> usuarioOpt = repository.findById(id);
+        Integer tenantId = TenantContext.require();
+        Optional<Usuario> usuarioOpt = repository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(id, tenantId);
         if (usuarioOpt.isEmpty()) {
             return Optional.empty();
         }
@@ -352,11 +439,39 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public boolean eliminarUsuario(int id) {
-        if (!repository.existsById(id)) {
+        Integer tenantId = TenantContext.require();
+        Optional<Usuario> usuarioOpt = repository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(id, tenantId);
+        if (usuarioOpt.isEmpty()) {
             return false;
         }
-        repository.deleteById(id);
+        Usuario usuario = usuarioOpt.get();
+        usuario.setDeletedAt(LocalDateTime.now());
+        usuario.setDeletedBy(obtenerUsuarioIdActual());
+        usuario.setEstado("Bloqueado");
+        repository.save(usuario);
         return true;
+    }
+
+    /**
+     * Regla ADR-0014 para teléfono duplicado en recuperación:
+     * 1. Busca primero por correo exacto (UNIQUE global en V1).
+     * 2. Si no coincide por correo, busca por teléfono entre usuarios no eliminados.
+     * 3. Si existen múltiples usuarios con el mismo teléfono, registra advertencia
+     *    sin exponer datos sensibles y devuelve {@link Optional#empty()}.
+     */
+    private Optional<Usuario> buscarUsuarioParaRecuperacion(String contacto) {
+        Optional<Usuario> porCorreo = repository.findByCorreoAndDeletedAtIsNull(contacto);
+        if (porCorreo.isPresent()) {
+            return porCorreo;
+        }
+        List<Usuario> porTelefono = repository.findAllByTelefonoAndDeletedAtIsNull(contacto);
+        if (porTelefono.size() == 1) {
+            return Optional.of(porTelefono.get(0));
+        }
+        if (porTelefono.size() > 1) {
+            log.warn("Recuperación por teléfono omitida: múltiples usuarios comparten el número.");
+        }
+        return Optional.empty();
     }
 
     private Optional<RecuperacionPassword> buscarCodigoValido(Usuario usuario, String codigo) {
@@ -397,6 +512,19 @@ public class UsuarioServiceImpl implements UsuarioService {
         return valor != null && (valor.startsWith("$2a$") || valor.startsWith("$2b$") || valor.startsWith("$2y$"));
     }
 
+    private String generarNombreNegocioUnico(String nombre, String username) {
+        String base = "Negocio de " + (nombre != null && !nombre.isBlank() ? nombre : username);
+        if (base.length() > 110) {
+            base = base.substring(0, 110);
+        }
+        String candidato = base;
+        int intento = 1;
+        while (negocioRepository.findByNombre(candidato).isPresent()) {
+            candidato = base + " " + (++intento);
+        }
+        return candidato;
+    }
+
     private String generarPasswordTemporalValida(int longitud) {
         String candidata;
         do {
@@ -425,5 +553,13 @@ public class UsuarioServiceImpl implements UsuarioService {
         return rolRepository.findById(rolBuscado)
                 .orElseGet(() -> rolRepository.findAll().stream().findFirst()
                         .orElseGet(() -> rolRepository.save(new Rol(1, "Administrador"))));
+    }
+
+    private Integer obtenerUsuarioIdActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UsuarioAutenticado usuario) {
+            return usuario.id();
+        }
+        return null;
     }
 }

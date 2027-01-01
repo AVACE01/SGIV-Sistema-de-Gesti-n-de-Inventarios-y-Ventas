@@ -97,4 +97,13 @@ public abstract class AuditableEntity implements Serializable {
     public boolean isEliminado() {
         return deletedAt != null;
     }
+
+    /**
+     * Marca la entidad como eliminada lógicamente (ADR-0015). Debe invocarse
+     * únicamente desde la capa de servicio.
+     */
+    public void marcarEliminado(Integer usuarioId) {
+        this.deletedAt = LocalDateTime.now();
+        this.deletedBy = usuarioId;
+    }
 }

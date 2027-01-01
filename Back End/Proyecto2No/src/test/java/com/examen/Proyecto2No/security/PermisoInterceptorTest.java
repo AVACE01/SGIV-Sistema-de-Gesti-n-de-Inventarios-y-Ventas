@@ -3,6 +3,7 @@ package com.examen.Proyecto2No.security;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +21,7 @@ import com.examen.Proyecto2No.dto.PermisoResponse;
 import com.examen.Proyecto2No.dto.ProductoResponse;
 import com.examen.Proyecto2No.dto.RolResponse;
 import com.examen.Proyecto2No.dto.TipoResponse;
+import com.examen.Proyecto2No.entity.Negocio;
 import com.examen.Proyecto2No.entity.Permiso;
 import com.examen.Proyecto2No.entity.Rol;
 import com.examen.Proyecto2No.entity.Usuario;
@@ -66,6 +68,7 @@ class PermisoInterceptorTest {
         ReflectionTestUtils.setField(authController, "service", usuarioService);
         ReflectionTestUtils.setField(authController, "jwtService",
                 new JwtService("clave-de-prueba-con-mas-de-32-bytes-0000", 3_600_000L));
+        ReflectionTestUtils.setField(authController, "usuarioRepository", usuarioRepository);
 
         UsuarioController usuarioController = new UsuarioController();
         ReflectionTestUtils.setField(usuarioController, "usuarioService", usuarioService);
@@ -265,7 +268,14 @@ class PermisoInterceptorTest {
         LoginResponse login = new LoginResponse(
                 7, 7, "ana", "Ana Perez", "ana@example.com", "5551234567",
                 1, "Administrador", rol, "Activo", "Inicio de sesión exitoso");
+        Negocio negocio = new Negocio("Negocio Test");
+        negocio.setId(1);
+        Usuario usuarioLogin = new Usuario();
+        usuarioLogin.setIdUsuario(7);
+        usuarioLogin.setUsername("ana");
+        usuarioLogin.setTenant(negocio);
         when(usuarioService.login("ana", "clave")).thenReturn(Optional.of(login));
+        when(usuarioRepository.findByUsernameAndDeletedAtIsNull("ana")).thenReturn(Optional.of(usuarioLogin));
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -274,6 +284,6 @@ class PermisoInterceptorTest {
                 .andExpect(jsonPath("$.mensaje").value("Inicio de sesión exitoso"))
                 .andExpect(jsonPath("$.token").isNotEmpty());
 
-        verifyNoInteractions(usuarioRepository);
+        verify(usuarioRepository).findByUsernameAndDeletedAtIsNull("ana");
     }
 }

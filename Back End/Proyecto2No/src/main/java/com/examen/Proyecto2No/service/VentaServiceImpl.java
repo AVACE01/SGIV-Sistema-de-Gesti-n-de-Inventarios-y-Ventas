@@ -7,13 +7,18 @@ import com.examen.Proyecto2No.entity.Productos;
 import com.examen.Proyecto2No.entity.Usuario;
 import com.examen.Proyecto2No.entity.Venta;
 import com.examen.Proyecto2No.entity.VentaDetalle;
+import com.examen.Proyecto2No.repository.NegocioRepository;
 import com.examen.Proyecto2No.repository.ProductosRepository;
 import com.examen.Proyecto2No.repository.UsuarioRepository;
 import com.examen.Proyecto2No.repository.VentaRepository;
+import com.examen.Proyecto2No.security.TenantContext;
+import com.examen.Proyecto2No.security.UsuarioAutenticado;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,10 +34,14 @@ public class VentaServiceImpl implements VentaService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private NegocioRepository negocioRepository;
+
     @Override
     @Transactional(readOnly = true)
     public List<VentaResponse> listarVentas() {
-        return ventaRepository.findAllByOrderByFechaRegistroDesc().stream()
+        Integer tenantId = TenantContext.require();
+        return ventaRepository.findAllByTenant_IdAndDeletedAtIsNullOrderByFechaRegistroDesc(tenantId).stream()
                 .map(DtoMapper::toVentaResponse)
                 .toList();
     }
@@ -40,7 +49,9 @@ public class VentaServiceImpl implements VentaService {
     @Override
     @Transactional(readOnly = true)
     public Optional<VentaResponse> obtenerPorId(Integer id) {
-        return ventaRepository.findById(id).map(DtoMapper::toVentaResponse);
+        Integer tenantId = TenantContext.require();
+        return ventaRepository.findByIdAndTenant_IdAndDeletedAtIsNull(id, tenantId)
+                .map(DtoMapper::toVentaResponse);
     }
 
     @Override
@@ -50,15 +61,20 @@ public class VentaServiceImpl implements VentaService {
             throw new IllegalArgumentException("La venta debe contener al menos un producto.");
         }
 
-        if (request.usuarioId() == null) {
-            throw new IllegalArgumentException("El identificador del usuario que registra la venta es requerido.");
+        Integer tenantId = TenantContext.require();
+        Integer usuarioId = obtenerUsuarioIdActual();
+        if (usuarioId == null) {
+            throw new IllegalStateException("No hay un usuario autenticado para registrar la venta.");
         }
 
-        Usuario usuario = usuarioRepository.findById(request.usuarioId())
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + request.usuarioId()));
+        // ADR-0014: nunca confiar en request.usuarioId(); usar siempre el usuario
+        // autenticado del JWT perteneciente al tenant actual.
+        Usuario usuario = usuarioRepository.findByIdUsuarioAndTenant_IdAndDeletedAtIsNull(usuarioId, tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado en el negocio."));
 
         Venta venta = new Venta();
         venta.setUsuario(usuario);
+        venta.setTenant(negocioRepository.getReferenceById(tenantId));
         venta.setFechaRegistro(LocalDateTime.now());
 
         double totalCalculado = 0.0;
@@ -72,7 +88,8 @@ public class VentaServiceImpl implements VentaService {
                 throw new IllegalArgumentException("La cantidad debe ser mayor a cero.");
             }
 
-            Productos producto = productosRepository.findById(detalleRequest.idProducto())
+            Productos producto = productosRepository
+                    .findByIdProductoAndTenant_IdAndDeletedAtIsNull(detalleRequest.idProducto(), tenantId)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Producto no encontrado con ID: " + detalleRequest.idProducto()));
 
@@ -95,6 +112,8 @@ public class VentaServiceImpl implements VentaService {
             VentaDetalle detalle = new VentaDetalle();
             detalle.setVenta(venta);
             detalle.setProducto(producto);
+            // ADR-0015: snapshot del nombre para preservar historial tras soft delete
+            detalle.setNombreProducto(producto.getNombre());
             detalle.setPrecio(precioUnitario);
             detalle.setCantidad(detalleRequest.cantidad());
 
@@ -112,14 +131,20 @@ public class VentaServiceImpl implements VentaService {
     @Override
     @Transactional
     public void eliminarVenta(Integer id) {
-        Venta venta = ventaRepository.findById(id)
+        Integer tenantId = TenantContext.require();
+        // Al filtrar por tenant y deletedAtIsNull, si es ajena o ya fue eliminada
+        // lanza IllegalArgumentException (mapeado a 404 en VentaController) y el
+        // stock solo se restaura una única vez (ADR-0015).
+        Venta venta = ventaRepository.findByIdAndTenant_IdAndDeletedAtIsNull(id, tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Venta no encontrada con ID: " + id));
 
-        // Devolver el stock a los productos
+        // Devolver el stock a los productos del mismo tenant (incluye históricos)
         if (venta.getDetalles() != null) {
             for (VentaDetalle detalle : venta.getDetalles()) {
                 if (detalle.getProducto() != null) {
-                    Productos prod = detalle.getProducto();
+                    Integer idProducto = detalle.getProducto().getIdProducto();
+                    Productos prod = productosRepository.findByIdProductoAndTenant_Id(idProducto, tenantId)
+                            .orElse(detalle.getProducto());
                     int stock = prod.getCantidad() != null ? prod.getCantidad() : 0;
                     prod.setCantidad(stock + detalle.getCantidad());
                     productosRepository.save(prod);
@@ -127,6 +152,16 @@ public class VentaServiceImpl implements VentaService {
             }
         }
 
-        ventaRepository.delete(venta);
+        venta.setDeletedAt(LocalDateTime.now());
+        venta.setDeletedBy(obtenerUsuarioIdActual());
+        ventaRepository.save(venta);
+    }
+
+    private Integer obtenerUsuarioIdActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UsuarioAutenticado usuario) {
+            return usuario.id();
+        }
+        return null;
     }
 }

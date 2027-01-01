@@ -7,7 +7,9 @@ import com.examen.Proyecto2No.dto.LoginResponse;
 import com.examen.Proyecto2No.dto.ProductoResponse;
 import com.examen.Proyecto2No.dto.TipoResponse;
 import com.examen.Proyecto2No.dto.VentaResponse;
+import com.examen.Proyecto2No.entity.Negocio;
 import com.examen.Proyecto2No.entity.Usuario;
+import com.examen.Proyecto2No.repository.NegocioRepository;
 import com.examen.Proyecto2No.repository.RolRepository;
 import com.examen.Proyecto2No.repository.UsuarioRepository;
 import java.util.List;
@@ -59,16 +61,20 @@ class RbacVentasIntegrationTest {
     @Autowired
     private RolRepository rolRepository;
     @Autowired
+    private NegocioRepository negocioRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void crearUsuarios() {
-        crearSiNoExiste("admin_it", 1);
-        crearSiNoExiste("supervisor_it", 2);
-        crearSiNoExiste("empleado_it", 3);
+        Negocio negocio = negocioRepository.findFirstByOrderByIdAsc()
+                .orElseGet(() -> negocioRepository.save(new Negocio("Negocio Test RBAC")));
+        crearSiNoExiste("admin_it", 1, negocio);
+        crearSiNoExiste("supervisor_it", 2, negocio);
+        crearSiNoExiste("empleado_it", 3, negocio);
     }
 
-    private void crearSiNoExiste(String username, int idRol) {
+    private void crearSiNoExiste(String username, int idRol, Negocio negocio) {
         if (usuarioRepository.findByUsername(username).isPresent()) {
             return;
         }
@@ -79,6 +85,7 @@ class RbacVentasIntegrationTest {
         usuario.setCorreo(username + "@example.com");
         usuario.setEstado("Activo");
         usuario.setRol(rolRepository.findById(idRol).orElseThrow());
+        usuario.setTenant(negocio);
         usuarioRepository.save(usuario);
     }
 

@@ -46,7 +46,7 @@ test.describe('CRUD de productos', () => {
       .click();
     const dialogo = page.getByRole('dialog');
     await expect(dialogo).toBeVisible();
-    await dialogo.getByRole('button', { name: 'Aceptar' }).click();
+    await dialogo.getByRole('button', { name: 'Eliminar', exact: true }).click();
     await expect(page.locator('tbody tr', { hasText: nombre })).toHaveCount(0);
   });
 

@@ -111,9 +111,14 @@ public final class DtoMapper {
         if (detalle == null) {
             return null;
         }
+        String nombreSnapshot = detalle.getNombreProducto();
+        if ((nombreSnapshot == null || nombreSnapshot.isBlank()) && detalle.getProducto() != null) {
+            nombreSnapshot = detalle.getProducto().getNombre();
+        }
         return new VentaDetalleResponse(
                 detalle.getId(),
                 toProductoResponse(detalle.getProducto()),
+                nombreSnapshot,
                 detalle.getPrecio(),
                 detalle.getCantidad()
         );

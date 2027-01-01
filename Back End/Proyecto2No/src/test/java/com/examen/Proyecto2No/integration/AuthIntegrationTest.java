@@ -97,15 +97,15 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void registroPublicoFuerzaRolEmpleadoYRechazaPasswordDebil() {
-        UsuarioRequest intentoEscalada = new UsuarioRequest(
-                "hacker1", "ClaveSegura1", "Hacker", "hacker1@example.com", "5550001", 1, "Activo");
+    void registroPublicoCreaNegocioYAdminYRechazaPasswordDebil() {
+        UsuarioRequest registro = new UsuarioRequest(
+                "adminNuevo1", "ClaveSegura1", "Admin Nuevo", "adminnuevo1@example.com", "5550001", 3, "Activo");
         ResponseEntity<UsuarioResponse> creado = rest.postForEntity(
-                url("/auth/register"), new HttpEntity<>(intentoEscalada, auth(null)), UsuarioResponse.class);
+                url("/auth/register"), new HttpEntity<>(registro, auth(null)), UsuarioResponse.class);
         assertEquals(HttpStatus.CREATED, creado.getStatusCode());
         assertNotNull(creado.getBody());
-        assertEquals(3, creado.getBody().idRol());
-        assertEquals("Empleado", creado.getBody().rol().nombre());
+        assertEquals(1, creado.getBody().idRol());
+        assertEquals("Administrador", creado.getBody().rol().nombre());
 
         UsuarioRequest debil = new UsuarioRequest(
                 "debil1", "debil", "Debil", "debil1@example.com", "5550002", 3, "Activo");
@@ -117,10 +117,17 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void loginEmiteJwtYProtegeEndpointsConRbacReal() {
-        UsuarioRequest registro = new UsuarioRequest(
-                "empleado1", "ClaveSegura1", "Empleado Uno", "empleado1@example.com", "5550003", 3, "Activo");
-        rest.postForEntity(url("/auth/register"), new HttpEntity<>(registro, auth(null)), UsuarioResponse.class);
+    void loginEmiteJwtConTenantIdYProtegeEndpointsConRbacReal() {
+        UsuarioRequest adminReq = new UsuarioRequest(
+                "adminRbac1", "ClaveSegura1", "Admin RBAC", "adminrbac1@example.com", "5550003", 1, "Activo");
+        rest.postForEntity(url("/auth/register"), new HttpEntity<>(adminReq, auth(null)), UsuarioResponse.class);
+        String adminToken = login("adminRbac1", "ClaveSegura1");
+
+        UsuarioRequest empReq = new UsuarioRequest(
+                "empleado1", "ClaveSegura1", "Empleado Uno", "empleado1@example.com", "5550009", 3, "Activo");
+        ResponseEntity<UsuarioResponse> empResp = rest.postForEntity(
+                url("/usuarios"), new HttpEntity<>(empReq, auth(adminToken)), UsuarioResponse.class);
+        assertEquals(HttpStatus.CREATED, empResp.getStatusCode());
 
         ResponseEntity<MensajeResponse> malas = rest.postForEntity(
                 url("/auth/login"),

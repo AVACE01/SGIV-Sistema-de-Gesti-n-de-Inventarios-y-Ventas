@@ -50,10 +50,11 @@ describe('GestionUsuariosComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('carga usuarios y roles, y filtra por texto', () => {
+  it('carga usuarios y roles (sin Administrador para admin de tenant), y filtra por texto', () => {
     flushInicial();
     expect(component.usuarios().length).toBe(1);
-    expect(component.roles().length).toBe(2);
+    expect(component.roles().length).toBe(1);
+    expect(component.roles()[0]?.nombre).toBe('Empleado');
 
     component.filtroTexto.set('no-existe');
     expect(component.usuariosFiltrados().length).toBe(0);

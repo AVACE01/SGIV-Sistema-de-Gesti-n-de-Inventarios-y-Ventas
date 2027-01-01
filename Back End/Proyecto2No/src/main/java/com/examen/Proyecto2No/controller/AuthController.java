@@ -68,7 +68,7 @@ public class AuthController {
                 request.telefono(),
                 1,
                 "Activo");
-        UsuarioResponse creado = service.registrar(solicitudSegura);
+        UsuarioResponse creado = service.registrarNegocioYAdmin(solicitudSegura);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 

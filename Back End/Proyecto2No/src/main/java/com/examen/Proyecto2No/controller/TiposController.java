@@ -7,6 +7,7 @@ import com.examen.Proyecto2No.service.TiposService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,8 +32,9 @@ public class TiposController {
 
     @RequierePermiso("tipos:ver")
     @GetMapping(path = {"/{id}"})
-    public TipoResponse listarId(@PathVariable("id") int id) {
-        return service.listarId(id);
+    public ResponseEntity<TipoResponse> listarId(@PathVariable("id") int id) {
+        TipoResponse respuesta = service.listarId(id);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 
     @RequierePermiso("tipos:crear")
@@ -43,13 +45,15 @@ public class TiposController {
 
     @RequierePermiso("tipos:eliminar")
     @DeleteMapping(path = {"/{id}"})
-    public TipoResponse eliminar(@PathVariable("id") int id) {
-        return service.delete(id);
+    public ResponseEntity<TipoResponse> eliminar(@PathVariable("id") int id) {
+        TipoResponse respuesta = service.delete(id);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 
     @RequierePermiso("tipos:editar")
     @PutMapping(path = {"/{id}"})
-    public TipoResponse editar(@Valid @RequestBody TipoRequest tipo, @PathVariable("id") int id) {
-        return service.edit(id, tipo);
+    public ResponseEntity<TipoResponse> editar(@Valid @RequestBody TipoRequest tipo, @PathVariable("id") int id) {
+        TipoResponse respuesta = service.edit(id, tipo);
+        return respuesta != null ? ResponseEntity.ok(respuesta) : ResponseEntity.notFound().build();
     }
 }

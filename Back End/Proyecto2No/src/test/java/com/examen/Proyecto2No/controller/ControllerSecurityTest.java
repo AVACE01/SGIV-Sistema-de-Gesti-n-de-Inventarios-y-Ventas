@@ -26,8 +26,11 @@ import com.examen.Proyecto2No.dto.UsuarioResponse;
 import com.examen.Proyecto2No.dto.VentaDetalleResponse;
 import com.examen.Proyecto2No.dto.VentaRequest;
 import com.examen.Proyecto2No.dto.VentaResponse;
+import com.examen.Proyecto2No.entity.Negocio;
+import com.examen.Proyecto2No.entity.Usuario;
 import com.examen.Proyecto2No.exception.CuentaBloqueadaException;
 import com.examen.Proyecto2No.exception.GlobalExceptionHandler;
+import com.examen.Proyecto2No.repository.UsuarioRepository;
 import com.examen.Proyecto2No.security.JwtService;
 import com.examen.Proyecto2No.service.ProductosService;
 import com.examen.Proyecto2No.service.TiposService;
@@ -55,6 +58,7 @@ class ControllerSecurityTest {
             1, "Administrador", ROL_ADMIN, "Activo", false);
 
     private UsuarioService usuarioService;
+    private UsuarioRepository usuarioRepository;
     private ProductosService productosService;
     private TiposService tiposService;
     private VentaService ventaService;
@@ -63,6 +67,7 @@ class ControllerSecurityTest {
     @BeforeEach
     void setUp() {
         usuarioService = mock(UsuarioService.class);
+        usuarioRepository = mock(UsuarioRepository.class);
         productosService = mock(ProductosService.class);
         tiposService = mock(TiposService.class);
         ventaService = mock(VentaService.class);
@@ -71,6 +76,7 @@ class ControllerSecurityTest {
         AuthController authController = new AuthController();
         ReflectionTestUtils.setField(authController, "service", usuarioService);
         ReflectionTestUtils.setField(authController, "jwtService", jwtService);
+        ReflectionTestUtils.setField(authController, "usuarioRepository", usuarioRepository);
 
         UsuarioController usuarioController = new UsuarioController();
         ReflectionTestUtils.setField(usuarioController, "usuarioService", usuarioService);
@@ -95,7 +101,14 @@ class ControllerSecurityTest {
         LoginResponse login = new LoginResponse(
                 7, 7, "ana", "Ana Perez", "ana@example.com", "5551234567",
                 1, "Administrador", ROL_ADMIN, "Activo", "Inicio de sesión exitoso");
+        Negocio negocio = new Negocio("Negocio Test");
+        negocio.setId(1);
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(7);
+        usuario.setUsername("ana");
+        usuario.setTenant(negocio);
         when(usuarioService.login("ana", "clave")).thenReturn(Optional.of(login));
+        when(usuarioRepository.findByUsernameAndDeletedAtIsNull("ana")).thenReturn(Optional.of(usuario));
 
         mockMvc.perform(post("/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

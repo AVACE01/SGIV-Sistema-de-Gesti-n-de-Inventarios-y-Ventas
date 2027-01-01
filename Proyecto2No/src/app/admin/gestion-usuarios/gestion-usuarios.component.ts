@@ -99,12 +99,12 @@ export class GestionUsuariosComponent implements OnInit {
   cargarRoles(): void {
     this.usuarioService.getRoles().subscribe({
       next: (data) => {
-        this.roles.set(data);
+        // ADR-0014: un administrador de tenant no puede crear otro Administrador (id_rol = 1).
+        this.roles.set(data.filter((r) => Number(r.id_rol ?? r.idRol) !== 1));
       },
       error: () => {
-        // Roles de respaldo
+        // Roles de respaldo (sin Administrador)
         this.roles.set([
-          { id_rol: 1, idRol: 1, nombre: 'Administrador' },
           { id_rol: 2, idRol: 2, nombre: 'Supervisor' },
           { id_rol: 3, idRol: 3, nombre: 'Empleado' },
         ]);

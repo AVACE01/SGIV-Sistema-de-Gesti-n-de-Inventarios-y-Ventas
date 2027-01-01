@@ -13,6 +13,8 @@ public interface UsuarioService {
 
     UsuarioResponse registrar(UsuarioRequest request);
 
+    UsuarioResponse registrarNegocioYAdmin(UsuarioRequest request);
+
     Optional<LoginResponse> login(String username, String password);
 
     boolean cambiarPasswordPorContacto(String contacto, String nuevaPassword);

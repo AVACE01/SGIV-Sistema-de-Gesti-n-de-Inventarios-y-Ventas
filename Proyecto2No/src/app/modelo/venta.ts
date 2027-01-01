@@ -12,6 +12,7 @@ export interface VentaDetalleItem {
 export interface VentaDetalleResponse {
   id?: number;
   producto?: Producto;
+  nombreProducto?: string;
   precio: number;
   cantidad: number;
 }
