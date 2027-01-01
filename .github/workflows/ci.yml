@@ -39,14 +39,14 @@ jobs:
 
       - name: Publicar informes Surefire si falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-surefire-reports
           path: "Back End/Proyecto2No/target/surefire-reports/"
           retention-days: 7
 
       - name: Publicar jar del backend para E2E
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-jar
           path: "Back End/Proyecto2No/target/Proyecto2No-0.0.1-SNAPSHOT.jar"
@@ -89,7 +89,7 @@ jobs:
 
       - name: Publicar cobertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage
           path: Proyecto2No/coverage/
@@ -122,7 +122,7 @@ jobs:
 
       - name: Publicar informe Dependency-Check
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-check-report
           path: reports/
@@ -210,7 +210,7 @@ jobs:
 
       - name: Publicar informe E2E si falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: Proyecto2No/playwright-report/
@@ -218,7 +218,7 @@ jobs:
 
       - name: Mostrar log del backend si falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-e2e-log
           path: backend.log
